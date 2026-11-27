@@ -38,6 +38,7 @@ export function Tutor() {
   const [popover, setPopover] = useState<{ mistake: Mistake; anchor: HTMLElement } | null>(null);
 
   const t = I18N[lang];
+  const hasMistakes = entries.some((e) => e.kind === "student" && !!e.feedback?.mistakes?.length);
   const nextId = useRef(0);
   const requestId = useRef(0); // ignore answers from a conversation that was restarted
   const started = useRef(false);
@@ -201,10 +202,12 @@ export function Tutor() {
         </section>
 
         <section className="conversation">
-          <div className="legend">
-            <span className="wavy">error</span>
-            <span>{t.legend}</span>
-          </div>
+          {hasMistakes && (
+            <div className="legend">
+              <span className="wavy" lang="es">yo es</span>
+              <span>{t.legend}</span>
+            </div>
+          )}
 
           <ol className="transcript">
             {entries.map((entry) =>
