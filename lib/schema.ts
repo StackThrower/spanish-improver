@@ -29,6 +29,17 @@ export const MistakeSchema = z.object({
   explanation_uk: z.string().describe("The same explanation in Ukrainian"),
 });
 
+/** One meaning unit of Lucía's reply, linked to the matching fragments of both translations. */
+export const WordLinkSchema = z.object({
+  es: z.string().describe("A word or short fixed expression copied exactly from reply"),
+  en: z
+    .string()
+    .describe("The matching fragment copied exactly from reply_en, or an empty string if it has no counterpart"),
+  uk: z
+    .string()
+    .describe("The matching fragment copied exactly from reply_uk, or an empty string if it has no counterpart"),
+});
+
 export const TutorTurnSchema = z.object({
   mistakes: z.array(MistakeSchema),
   corrected_message: z
@@ -39,11 +50,15 @@ export const TutorTurnSchema = z.object({
     .describe("Lucía's spoken reply in Spanish that continues the conversation and ends with a question"),
   reply_en: z.string().describe("English translation of reply"),
   reply_uk: z.string().describe("Ukrainian translation of reply"),
+  reply_words: z
+    .array(WordLinkSchema)
+    .describe("Word-by-word alignment of reply with reply_en and reply_uk, covering every word of reply in order"),
   praise_en: z.string().describe("One short encouraging note in English about what the student did well"),
   praise_uk: z.string().describe("The same note in Ukrainian"),
 });
 
 export type Mistake = z.infer<typeof MistakeSchema>;
+export type WordLink = z.infer<typeof WordLinkSchema>;
 export type TutorTurn = z.infer<typeof TutorTurnSchema>;
 
 /** Request body the browser sends to /api/chat. */

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "./Avatar";
 import { HighlightedText } from "./HighlightedText";
+import { LinkedReply } from "./LinkedReply";
 import { MistakePopover } from "./MistakePopover";
 import { I18N, pick, type HelpLang, type Status } from "@/lib/i18n";
 import { LEVELS, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
@@ -25,6 +26,12 @@ async function askTutor(level: Level, history: HistoryItem[]): Promise<TutorTurn
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data as TutorTurn;
+}
+
+/** The turn as Claude sees it in the history; the word alignment is display-only, so it's left out. */
+function historyContent(turn: TutorTurn): string {
+  const { reply_words: _, ...rest } = turn;
+  return JSON.stringify(rest);
 }
 
 export function Tutor() {
@@ -97,7 +104,7 @@ export function Tutor() {
     try {
       const turn = await askTutor(level, []);
       if (rid !== requestId.current) return;
-      setHistory([{ role: "assistant", content: JSON.stringify(turn) }]);
+      setHistory([{ role: "assistant", content: historyContent(turn) }]);
       showTutorTurn(turn);
     } catch (err) {
       if (rid === requestId.current) setError((err as Error).message);
@@ -129,7 +136,7 @@ export function Tutor() {
       const turn = await askTutor(level, nextHistory);
       if (rid !== requestId.current) return;
       setEntries((prev) => prev.map((e) => (e.id === entryId && e.kind === "student" ? { ...e, feedback: turn } : e)));
-      setHistory([...nextHistory, { role: "assistant", content: JSON.stringify(turn) }]);
+      setHistory([...nextHistory, { role: "assistant", content: historyContent(turn) }]);
       showTutorTurn(turn);
     } catch (err) {
       if (rid !== requestId.current) return;
@@ -198,10 +205,11 @@ export function Tutor() {
           </div>
 
           <div className="speech" aria-live="polite">
-            <p className="speech-es" lang="es">
-              {lastTurn?.reply ?? "…"}
-            </p>
-            {lastTurn && <p className="speech-tr">{pick(lastTurn, "reply", lang)}</p>}
+            {lastTurn ? (
+              <LinkedReply turn={lastTurn} lang={lang} esClass="speech-es" trClass="speech-tr" />
+            ) : (
+              <p className="speech-es">…</p>
+            )}
             {lastTurn && (
               <button type="button" className="text-btn" onClick={() => speak(lastTurn.reply)}>
                 {t.replay}
@@ -228,10 +236,7 @@ export function Tutor() {
                       {t.play}
                     </button>
                   </div>
-                  <div className="text" lang="es">
-                    {entry.turn.reply}
-                  </div>
-                  <div className="translation">{pick(entry.turn, "reply", lang)}</div>
+                  <LinkedReply turn={entry.turn} lang={lang} esClass="text" trClass="translation" />
                 </li>
               ) : (
                 <StudentEntry
