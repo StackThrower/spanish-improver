@@ -1,0 +1,10 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    # Put ANTHROPIC_API_KEY (and optional CLAUDE_MODEL / CLAUDE_EFFORT) in .env.local
+    env_file:
+      - path: .env.local
+        required: false
+    restart: unless-stopped

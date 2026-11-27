@@ -1,0 +1,53 @@
+# Spanish Improver
+
+A Next.js app for practising Spanish conversation with **Lucía**, an animated tutor avatar. Write or speak Spanish. Lucía answers aloud, and every mistake in your message is underlined. Tap one to see the correction and the rule behind it, in **English** or **Ukrainian**.
+
+Powered by the Claude API (`claude-haiku-5-5`) with structured outputs.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # then put your ANTHROPIC_API_KEY in it
+npm run dev                  # http://localhost:3000
+```
+
+### With Docker
+
+```bash
+cp .env.example .env.local   # add your ANTHROPIC_API_KEY
+docker compose up --build    # http://localhost:3000
+```
+
+Or without compose:
+
+```bash
+docker build -t spanish-improver .
+docker run -p 3000:3000 -e ANTHROPIC_API_KEY=sk-ant-... spanish-improver
+```
+
+The image is a multi-stage `node:24-alpine` build using Next's `standalone` output. It runs as a non-root user.
+
+## Features
+
+- **Avatar**: an SVG woman who blinks, nods and moves her mouth while she speaks. Her voice is the browser's Spanish (es-ES) text-to-speech.
+- **Mistake underlines**: red wavy lines mark grammar, tense, agreement and prepositions. Orange marks spelling, accents and punctuation. Purple marks vocabulary and phrasing. Each fragment opens a popover showing `wrong → right` plus a short explanation.
+- **Corrected sentence and praise** under every message you send.
+- **Help language toggle (EN / UA)**: switches the interface, the explanations and the translations of Lucía's replies instantly. No new API call is needed.
+- **Level A1–C1**: changes Lucía's vocabulary and speaking speed, and how strict she is about punctuation.
+- **🎤 Dictation** in Chrome, Edge and Safari (Web Speech API, es-ES).
+
+## How it works
+
+| File | Role |
+|---|---|
+| `app/api/chat/route.ts` | Server route that calls `client.messages.parse` with a Zod schema (`zodOutputFormat`). The API key stays on the server. |
+| `lib/schema.ts` | Zod schema for each tutor turn: `mistakes[]` (`wrong`, `correction`, `type`, `explanation_en`, `explanation_uk`), `corrected_message`, `reply` + translations, and praise. |
+| `lib/prompt.ts` | Lucía's system prompt. |
+| `lib/locate.ts` | Finds each `wrong` fragment in your text and splits it into underlined segments. |
+| `lib/useSpeech.ts` | Text-to-speech, the talking state, and dictation hooks. |
+| `components/` | `Tutor` (page state), `Avatar`, `HighlightedText`, `MistakePopover`. |
+
+The server is stateless. The browser keeps the conversation and sends it with each request.
+
+Optional environment variables: `CLAUDE_MODEL` (default `claude-haiku-5-5`) and `CLAUDE_EFFORT` (`low` | `medium` | `high`, default `medium`). Use `low` for faster replies.

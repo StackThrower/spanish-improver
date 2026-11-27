@@ -1,0 +1,33 @@
+{
+  "name": "spanish-improver",
+  "version": "0.1.0",
+  "description": "Spanish conversation tutor that underlines your mistakes, with explanations in English and Ukrainian",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StackThrower/spanish-improver.git"
+  },
+  "bugs": {
+    "url": "https://github.com/StackThrower/spanish-improver/issues"
+  },
+  "homepage": "https://github.com/StackThrower/spanish-improver#readme",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}
