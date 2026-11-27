@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ChatRequestSchema, TutorTurnSchema } from "@/lib/schema";
 import { KICKOFF, systemPrompt } from "@/lib/prompt";
+import { isAuthenticated } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,10 @@ const EFFORT = (process.env.CLAUDE_EFFORT || "medium") as "low" | "medium" | "hi
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY (or an `ant auth login` profile)
 
 export async function POST(req: Request) {
+  // The proxy already gates this route; checking here too keeps the API closed if the matcher changes.
+  if (!(await isAuthenticated(req))) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const parsed = ChatRequestSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request" }, { status: 400 });

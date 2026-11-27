@@ -6,6 +6,7 @@ export type Status = "idle" | "thinking" | "talking" | "listening";
 type Strings = {
   level: string;
   restart: string;
+  logout: string;
   replay: string;
   legend: string;
   send: string;
@@ -29,6 +30,7 @@ export const I18N: Record<HelpLang, Strings> = {
   en: {
     level: "Level",
     restart: "New conversation",
+    logout: "Sign out",
     replay: "↻ Listen again",
     legend: "— mistakes in your messages are underlined like this. Tap one to see the fix and why.",
     send: "Send",
@@ -67,6 +69,7 @@ export const I18N: Record<HelpLang, Strings> = {
   uk: {
     level: "Рівень",
     restart: "Нова розмова",
+    logout: "Вийти",
     replay: "↻ Прослухати ще раз",
     legend: "— так підкреслено помилки у ваших повідомленнях. Натисніть на помилку, щоб побачити виправлення й пояснення.",
     send: "Надіслати",

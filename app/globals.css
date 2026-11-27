@@ -138,3 +138,20 @@ select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid 
 .popover .fix s { color: var(--err); }
 .popover .fix b { color: var(--ok); }
 .popover p { margin: 0; line-height: 1.45; }
+
+/* ---------- Login ---------- */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login-card {
+  width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px;
+}
+.login-card h1 { font-size: 1.3rem; margin: 0; }
+.login-sub { margin: -6px 0 4px; color: var(--muted); font-size: .9rem; }
+.login-card label { display: flex; flex-direction: column; gap: 6px; font-size: .88rem; color: var(--muted); }
+.login-card input {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+}
+.login-card input:focus { outline: none; border-color: var(--accent); }
+.login-error { margin: 0; color: var(--err); font-size: .88rem; }
+.login-card .send { margin-top: 4px; }
+.controls form { display: contents; }

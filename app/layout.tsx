@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Spanish Improver · Lucía",
+  title: "Spanish Tutor · Lucía",
   description: "Practise Spanish conversation with Lucía. Your mistakes are underlined and explained in English or Ukrainian.",
 };
 

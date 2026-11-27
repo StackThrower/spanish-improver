@@ -1,4 +1,4 @@
-# Spanish Improver
+# Spanish Tutor
 
 A Next.js app for practising Spanish conversation with **Lucía**, an animated tutor avatar. Write or speak Spanish. Lucía answers aloud, and every mistake in your message is underlined. Tap one to see the correction and the rule behind it, in **English** or **Ukrainian**.
 
@@ -8,23 +8,30 @@ Powered by the Claude API (`claude-haiku-5-5`) with structured outputs.
 
 ```bash
 npm install
-cp .env.example .env.local   # then put your ANTHROPIC_API_KEY in it
+cp .env.example .env.local   # then set ANTHROPIC_API_KEY, AUTH_USERNAME, AUTH_PASSWORD
 npm run dev                  # http://localhost:3000
 ```
 
 ### With Docker
 
 ```bash
-cp .env.example .env.local   # add your ANTHROPIC_API_KEY
+cp .env.example .env.local   # set ANTHROPIC_API_KEY, AUTH_USERNAME, AUTH_PASSWORD
 docker compose up --build    # http://localhost:3000
 ```
 
 Or without compose:
 
 ```bash
-docker build -t spanish-improver .
-docker run -p 3000:3000 -e ANTHROPIC_API_KEY=sk-ant-... spanish-improver
+docker build -t spanish-tutor .
+docker run -p 3000:3000 -e ANTHROPIC_API_KEY=sk-ant-... \
+  -e AUTH_USERNAME=me -e AUTH_PASSWORD='a-long-password' spanish-tutor
 ```
+
+### Login
+
+The whole app (pages and `/api/chat`) is behind a username and password taken from `AUTH_USERNAME` and `AUTH_PASSWORD`. If either is unset, nothing opens. A successful login sets an HttpOnly session cookie valid for 30 days; **Sign out** in the top bar clears it. Sessions are signed with `AUTH_SECRET`, or with a key derived from the login if that is unset, so changing the password signs everyone out. After 10 wrong attempts from one IP, login is blocked for 15 minutes.
+
+The cookie gets the `Secure` flag only over HTTPS (or behind a proxy sending `X-Forwarded-Proto: https`). Serve the app over HTTPS in production, or the password travels in clear text.
 
 The image is a multi-stage `node:24-alpine` build using Next's `standalone` output. It runs as a non-root user.
 
@@ -44,6 +51,7 @@ The image is a multi-stage `node:24-alpine` build using Next's `standalone` outp
 | `app/api/chat/route.ts` | Server route that calls `client.messages.parse` with a Zod schema (`zodOutputFormat`). The API key stays on the server. |
 | `lib/schema.ts` | Zod schema for each tutor turn: `mistakes[]` (`wrong`, `correction`, `type`, `explanation_en`, `explanation_uk`), `corrected_message`, `reply` + translations, and praise. |
 | `lib/prompt.ts` | Lucía's system prompt. |
+| `lib/auth.ts`, `proxy.ts`, `app/login/` | Login: credential check, signed session cookie, and the gate in front of every page and API route. |
 | `lib/locate.ts` | Finds each `wrong` fragment in your text and splits it into underlined segments. |
 | `lib/useSpeech.ts` | Text-to-speech, the talking state, and dictation hooks. |
 | `components/` | `Tutor` (page state), `Avatar`, `HighlightedText`, `MistakePopover`. |

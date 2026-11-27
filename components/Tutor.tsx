@@ -18,6 +18,10 @@ async function askTutor(level: Level, history: HistoryItem[]): Promise<TutorTurn
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ level, history }),
   });
+  if (res.status === 401) {
+    window.location.href = "/login";
+    throw new Error("Session expired");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data as TutorTurn;
@@ -143,7 +147,7 @@ export function Tutor() {
   return (
     <>
       <header className="topbar">
-        <h1>Spanish Improver</h1>
+        <h1>Spanish Tutor</h1>
         <div className="controls">
           <label>
             <span>{t.level}</span>
@@ -175,6 +179,11 @@ export function Tutor() {
           <button type="button" className="text-btn" onClick={start}>
             {t.restart}
           </button>
+          <form method="post" action="/api/logout">
+            <button type="submit" className="text-btn">
+              {t.logout}
+            </button>
+          </form>
         </div>
       </header>
 
