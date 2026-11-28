@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request" }, { status: 400 });
   }
-  const { level, topic, history } = parsed.data;
+  const { language, level, topic, history } = parsed.data;
 
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: KICKOFF }, ...history];
   if (messages[messages.length - 1].role !== "user") {
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
-      system: systemPrompt(level, topic),
+      system: systemPrompt(language, level, topic),
       messages,
       output_config: {
         effort: EFFORT,
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
     // Haiku 5.5 has no server-side refusal fallback, so a declined message is reported to the student.
     if (response.stop_reason === "refusal") {
-      return Response.json({ error: "Lucía couldn't answer that message. Try rephrasing it." }, { status: 422 });
+      return Response.json({ error: "The tutor couldn't answer that message. Try rephrasing it." }, { status: 422 });
     }
     if (response.stop_reason === "max_tokens" || !response.parsed_output) {
       return Response.json({ error: "The tutor's answer was incomplete. Please try again." }, { status: 502 });

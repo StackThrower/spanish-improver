@@ -5,19 +5,20 @@ import { Avatar } from "./Avatar";
 import { HighlightedText } from "./HighlightedText";
 import { LinkedReply } from "./LinkedReply";
 import { MistakePopover } from "./MistakePopover";
-import { I18N, pick, type HelpLang, type Status } from "@/lib/i18n";
+import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
+import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
 import { LEVELS, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
-import { useSpanishDictation, useSpanishVoice } from "@/lib/useSpeech";
+import { useDictation, useTutorVoice } from "@/lib/useSpeech";
 
 type Entry =
   | { id: number; kind: "tutor"; turn: TutorTurn }
   | { id: number; kind: "student"; text: string; feedback?: TutorTurn };
 
-async function askTutor(level: Level, history: HistoryItem[]): Promise<TutorTurn> {
+async function askTutor(language: TargetLang, level: Level, history: HistoryItem[]): Promise<TutorTurn> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ level, history }),
+    body: JSON.stringify({ language, level, history }),
   });
   if (res.status === 401) {
     window.location.href = "/login";
@@ -36,6 +37,7 @@ function historyContent(turn: TutorTurn): string {
 
 export function Tutor() {
   const [lang, setLang] = useState<HelpLang>("en");
+  const [target, setTarget] = useState<TargetLang>("es");
   const [level, setLevel] = useState<Level>("A2");
   const [voiceOn, setVoiceOn] = useState(true);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
@@ -48,16 +50,17 @@ export function Tutor() {
   const [input, setInput] = useState("");
   const [popover, setPopover] = useState<{ mistake: Mistake; anchor: HTMLElement } | null>(null);
 
-  const t = I18N[lang];
+  const L = LANGUAGES[target];
+  const t = uiStrings(lang, target);
   const hasMistakes = entries.some((e) => e.kind === "student" && !!e.feedback?.mistakes?.length);
   const nextId = useRef(0);
   const requestId = useRef(0); // ignore answers from a conversation that was restarted
-  const started = useRef(false);
+  const startedFor = useRef<TargetLang | null>(null); // the language the current conversation is in
   const bottomRef = useRef<HTMLDivElement>(null);
   const dictationBase = useRef("");
 
-  const { talking, speak, stop } = useSpanishVoice(voiceOn, level);
-  const dictation = useSpanishDictation((text) => setInput(`${dictationBase.current} ${text}`.trim()));
+  const { talking, speak, stop } = useTutorVoice(voiceOn, level, L.voice);
+  const dictation = useDictation(L.voice.locale, (text) => setInput(`${dictationBase.current} ${text}`.trim()));
 
   const status: Status = dictation.listening ? "listening" : busy ? "thinking" : talking ? "talking" : "idle";
 
@@ -65,7 +68,9 @@ export function Tutor() {
   useEffect(() => {
     const savedLang = localStorage.getItem("helpLang");
     const savedLevel = localStorage.getItem("level");
+    const savedTarget = localStorage.getItem("targetLang");
     if (savedLang === "en" || savedLang === "uk") setLang(savedLang);
+    if (isTargetLang(savedTarget)) setTarget(savedTarget);
     if (savedLevel && (LEVELS as readonly string[]).includes(savedLevel)) setLevel(savedLevel as Level);
     setVoiceOn(localStorage.getItem("voice") !== "off");
     setPrefsLoaded(true);
@@ -75,9 +80,10 @@ export function Tutor() {
     if (!prefsLoaded) return;
     localStorage.setItem("helpLang", lang);
     localStorage.setItem("level", level);
+    localStorage.setItem("targetLang", target);
     localStorage.setItem("voice", voiceOn ? "on" : "off");
     document.documentElement.lang = lang;
-  }, [lang, level, voiceOn, prefsLoaded]);
+  }, [lang, target, level, voiceOn, prefsLoaded]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -100,9 +106,10 @@ export function Tutor() {
     setLastTurn(null);
     setError(null);
     setPopover(null);
+    setInput("");
     setBusy(true);
     try {
-      const turn = await askTutor(level, []);
+      const turn = await askTutor(target, level, []);
       if (rid !== requestId.current) return;
       setHistory([{ role: "assistant", content: historyContent(turn) }]);
       showTutorTurn(turn);
@@ -111,14 +118,15 @@ export function Tutor() {
     } finally {
       if (rid === requestId.current) setBusy(false);
     }
-  }, [level, showTutorTurn, stop]);
+  }, [target, level, showTutorTurn, stop]);
 
+  // Open a conversation once preferences are loaded, and a fresh one whenever the language changes.
   useEffect(() => {
-    if (prefsLoaded && !started.current) {
-      started.current = true;
+    if (prefsLoaded && startedFor.current !== target) {
+      startedFor.current = target;
       start();
     }
-  }, [prefsLoaded, start]);
+  }, [prefsLoaded, target, start]);
 
   async function send() {
     const text = input.trim();
@@ -133,7 +141,7 @@ export function Tutor() {
     setEntries((prev) => [...prev, { id: entryId, kind: "student", text }]);
     setBusy(true);
     try {
-      const turn = await askTutor(level, nextHistory);
+      const turn = await askTutor(target, level, nextHistory);
       if (rid !== requestId.current) return;
       setEntries((prev) => prev.map((e) => (e.id === entryId && e.kind === "student" ? { ...e, feedback: turn } : e)));
       setHistory([...nextHistory, { role: "assistant", content: historyContent(turn) }]);
@@ -154,8 +162,18 @@ export function Tutor() {
   return (
     <>
       <header className="topbar">
-        <h1>Spanish Tutor</h1>
+        <h1>{t.title}</h1>
         <div className="controls">
+          <label>
+            <span>{t.learning}</span>
+            <select value={target} onChange={(e) => setTarget(e.target.value as TargetLang)}>
+              {TARGET_LANGS.map((l) => (
+                <option key={l} value={l}>
+                  {LANGUAGES[l].native}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             <span>{t.level}</span>
             <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>
@@ -199,14 +217,14 @@ export function Tutor() {
           <div className="avatar-card">
             <Avatar status={status} label={t.tutorRole} />
             <div className="avatar-name">
-              <strong>Lucía</strong>
+              <strong>{L.tutor.name}</strong>
               <span className="status">{t.status[status]}</span>
             </div>
           </div>
 
           <div className="speech" aria-live="polite">
             {lastTurn ? (
-              <LinkedReply turn={lastTurn} lang={lang} esClass="speech-es" trClass="speech-tr" />
+              <LinkedReply turn={lastTurn} lang={lang} target={target} srcClass="speech-es" trClass="speech-tr" />
             ) : (
               <p className="speech-es">…</p>
             )}
@@ -221,7 +239,9 @@ export function Tutor() {
         <section className="conversation">
           {hasMistakes && (
             <div className="legend">
-              <span className="wavy" lang="es">yo es</span>
+              <span className="wavy" lang={target}>
+                {L.legendSample}
+              </span>
               <span>{t.legend}</span>
             </div>
           )}
@@ -231,12 +251,12 @@ export function Tutor() {
               entry.kind === "tutor" ? (
                 <li key={entry.id} className="msg tutor">
                   <div className="who">
-                    <span>Lucía</span>
+                    <span>{L.tutor.name}</span>
                     <button type="button" className="play" onClick={() => speak(entry.turn.reply)}>
                       {t.play}
                     </button>
                   </div>
-                  <LinkedReply turn={entry.turn} lang={lang} esClass="text" trClass="translation" />
+                  <LinkedReply turn={entry.turn} lang={lang} target={target} srcClass="text" trClass="translation" />
                 </li>
               ) : (
                 <StudentEntry
@@ -244,6 +264,7 @@ export function Tutor() {
                   text={entry.text}
                   feedback={entry.feedback}
                   lang={lang}
+                  target={target}
                   openMistake={popover?.mistake ?? null}
                   onSelect={(mistake, anchor) =>
                     setPopover((cur) => (cur?.mistake === mistake ? null : { mistake, anchor }))
@@ -281,7 +302,7 @@ export function Tutor() {
               rows={2}
               value={input}
               placeholder={t.placeholder}
-              lang="es"
+              lang={target}
               autoComplete="off"
               spellCheck={false}
               onChange={(e) => setInput(e.target.value)}
@@ -301,7 +322,13 @@ export function Tutor() {
       </main>
 
       {popover && (
-        <MistakePopover mistake={popover.mistake} anchor={popover.anchor} lang={lang} onClose={closePopover} />
+        <MistakePopover
+          mistake={popover.mistake}
+          anchor={popover.anchor}
+          lang={lang}
+          target={target}
+          onClose={closePopover}
+        />
       )}
     </>
   );
@@ -311,16 +338,18 @@ function StudentEntry({
   text,
   feedback,
   lang,
+  target,
   openMistake,
   onSelect,
 }: {
   text: string;
   feedback?: TutorTurn;
   lang: HelpLang;
+  target: TargetLang;
   openMistake: Mistake | null;
   onSelect: (mistake: Mistake, anchor: HTMLElement) => void;
 }) {
-  const t = I18N[lang];
+  const t = uiStrings(lang, target);
   const mistakes = feedback?.mistakes ?? [];
   const rewrittenOnly =
     feedback && !mistakes.length && feedback.corrected_message && feedback.corrected_message.trim() !== text.trim();
@@ -331,7 +360,7 @@ function StudentEntry({
         <span>{t.you}</span>
         {mistakes.length > 0 && <span className="count">{t.mistakesCount(mistakes.length)}</span>}
       </div>
-      <HighlightedText text={text} mistakes={mistakes} openMistake={openMistake} onSelect={onSelect} />
+      <HighlightedText text={text} target={target} mistakes={mistakes} openMistake={openMistake} onSelect={onSelect} />
 
       {!feedback && <div className="pending">{t.checking}</div>}
 
@@ -339,11 +368,11 @@ function StudentEntry({
         <div className="feedback">
           {mistakes.length > 0 ? (
             <p className="corrected">
-              {t.corrected} <b lang="es">{feedback.corrected_message}</b>
+              {t.corrected} <b lang={target}>{feedback.corrected_message}</b>
             </p>
           ) : rewrittenOnly ? (
             <p className="corrected">
-              {t.sayItInSpanish} <b lang="es">{feedback.corrected_message}</b>
+              {t.sayItInTarget} <b lang={target}>{feedback.corrected_message}</b>
             </p>
           ) : (
             <p className="perfect">{t.perfect}</p>

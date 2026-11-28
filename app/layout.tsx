@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Spanish Tutor · Lucía",
-  description: "Practise Spanish conversation with Lucía. Your mistakes are underlined and explained in English or Ukrainian.",
+  title: "Language Tutor",
+  description: "Practise Spanish, English, French or Polish conversation with a tutor. Your mistakes are underlined and explained in English or Ukrainian.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TARGET_LANGS } from "./languages";
 
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -9,6 +10,7 @@ export const MISTAKE_TYPES = [
   "agreement",
   "spelling",
   "accent",
+  "case",
   "vocabulary",
   "word_order",
   "preposition",
@@ -23,15 +25,15 @@ export const MistakeSchema = z.object({
   wrong: z
     .string()
     .describe("The exact erroneous fragment, copied character-for-character from the student's message"),
-  correction: z.string().describe("The corrected Spanish fragment"),
+  correction: z.string().describe("The corrected fragment"),
   type: z.enum(MISTAKE_TYPES),
   explanation_en: z.string().describe("Short, friendly explanation in English"),
   explanation_uk: z.string().describe("The same explanation in Ukrainian"),
 });
 
-/** One meaning unit of Lucía's reply, linked to the matching fragments of both translations. */
+/** One meaning unit of the tutor's reply, linked to the matching fragments of both translations. */
 export const WordLinkSchema = z.object({
-  es: z.string().describe("A word or short fixed expression copied exactly from reply"),
+  word: z.string().describe("A word or short fixed expression copied exactly from reply"),
   en: z
     .string()
     .describe("The matching fragment copied exactly from reply_en, or an empty string if it has no counterpart"),
@@ -44,11 +46,11 @@ export const TutorTurnSchema = z.object({
   mistakes: z.array(MistakeSchema),
   corrected_message: z
     .string()
-    .describe("The student's whole message rewritten in correct, natural Spanish"),
+    .describe("The student's whole message rewritten correctly and naturally in the language the student is learning"),
   reply: z
     .string()
-    .describe("Lucía's spoken reply in Spanish that continues the conversation and ends with a question"),
-  reply_en: z.string().describe("English translation of reply"),
+    .describe("The tutor's spoken reply in the language the student is learning; it continues the conversation and ends with a question"),
+  reply_en: z.string().describe("English translation of reply, or an empty string when reply is in English"),
   reply_uk: z.string().describe("Ukrainian translation of reply"),
   reply_words: z
     .array(WordLinkSchema)
@@ -63,6 +65,7 @@ export type TutorTurn = z.infer<typeof TutorTurnSchema>;
 
 /** Request body the browser sends to /api/chat. */
 export const ChatRequestSchema = z.object({
+  language: z.enum(TARGET_LANGS).default("es"),
   level: z.enum(LEVELS).default("A2"),
   topic: z.string().max(200).optional(),
   history: z

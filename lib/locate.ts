@@ -7,15 +7,15 @@ export type Segment = { text: string; mistake?: Mistake };
  * Each mistake's `wrong` fragment is searched for in order (exact, then case-insensitive);
  * fragments that can't be found or overlap an earlier one are skipped.
  */
-export function segmentText(text: string, mistakes: Mistake[]): Segment[] {
-  const lower = text.toLocaleLowerCase("es");
+export function segmentText(text: string, mistakes: Mistake[], locale?: string): Segment[] {
+  const lower = text.toLocaleLowerCase(locale);
   const ranges: { start: number; end: number; mistake: Mistake }[] = [];
   let cursor = 0;
 
   for (const mistake of mistakes) {
     const frag = mistake.wrong.trim();
     if (!frag) continue;
-    const fragLower = frag.toLocaleLowerCase("es");
+    const fragLower = frag.toLocaleLowerCase(locale);
     let idx = text.indexOf(frag, cursor);
     if (idx === -1) idx = lower.indexOf(fragLower, cursor);
     if (idx === -1) idx = lower.indexOf(fragLower);

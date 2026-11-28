@@ -3,28 +3,30 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { linkSegments, type LinkedSegment } from "@/lib/align";
 import { pick, type HelpLang } from "@/lib/i18n";
+import type { TargetLang } from "@/lib/languages";
 import type { TutorTurn } from "@/lib/schema";
 
 type Props = {
   turn: TutorTurn;
   lang: HelpLang;
-  /** Classes for the Spanish line and the translation line. */
-  esClass: string;
+  target: TargetLang;
+  /** Classes for the target-language line and the translation line. */
+  srcClass: string;
   trClass: string;
 };
 
 /**
- * Lucía's reply and its translation, with every word clickable:
+ * The tutor's reply and its translation, with every word clickable:
  * tapping a word on either side highlights its counterpart on the other.
  */
-export function LinkedReply({ turn, lang, esClass, trClass }: Props) {
+export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
   const [selected, setSelected] = useState<{ turn: TutorTurn; link: number } | null>(null);
   const active = selected?.turn === turn ? selected.link : null;
   const ref = useRef<HTMLDivElement>(null);
 
   const words = turn.reply_words ?? [];
   const translation = pick(turn, "reply", lang);
-  const es = useMemo(() => linkSegments(turn.reply, words.map((w) => w.es)), [turn.reply, words]);
+  const src = useMemo(() => linkSegments(turn.reply, words.map((w) => w.word)), [turn.reply, words]);
   const tr = useMemo(() => linkSegments(translation, words.map((w) => w[lang])), [translation, words, lang]);
 
   // Clear the highlight on a click elsewhere or on Escape.
@@ -71,8 +73,8 @@ export function LinkedReply({ turn, lang, esClass, trClass }: Props) {
 
   return (
     <div ref={ref} className="linked">
-      <div className={esClass} lang="es">
-        {render(es, true)}
+      <div className={srcClass} lang={target}>
+        {render(src, true)}
       </div>
       {translation && (
         <div className={trClass} lang={lang}>

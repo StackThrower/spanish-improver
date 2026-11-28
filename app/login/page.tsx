@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { authConfigured, safeNext } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Вхід · Spanish Tutor" };
+export const metadata: Metadata = { title: "Вхід · Language Tutor" };
 export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="login">
       <form className="login-card" method="post" action="/api/login">
-        <h1>Spanish Tutor</h1>
+        <h1>Language Tutor</h1>
         <p className="login-sub">Увійдіть, щоб продовжити · Sign in to continue</p>
 
         <label>

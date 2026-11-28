@@ -1,18 +1,20 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { I18N, pick, type HelpLang } from "@/lib/i18n";
+import { pick, uiStrings, type HelpLang } from "@/lib/i18n";
+import type { TargetLang } from "@/lib/languages";
 import type { Mistake } from "@/lib/schema";
 
 type Props = {
   mistake: Mistake;
   anchor: HTMLElement;
   lang: HelpLang;
+  target: TargetLang;
   onClose: () => void;
 };
 
 /** Floating card under an underlined fragment: wrong → right, plus the rule. */
-export function MistakePopover({ mistake, anchor, lang, onClose }: Props) {
+export function MistakePopover({ mistake, anchor, lang, target, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ top: -9999, left: 0 });
 
@@ -43,8 +45,8 @@ export function MistakePopover({ mistake, anchor, lang, onClose }: Props) {
 
   return (
     <div ref={ref} className="popover" role="dialog" style={{ top: pos.top, left: pos.left }}>
-      <div className="type">{I18N[lang].types[mistake.type]}</div>
-      <div className="fix" lang="es">
+      <div className="type">{uiStrings(lang, target).types[mistake.type]}</div>
+      <div className="fix" lang={target}>
         <s>{mistake.wrong}</s>
         {"  →  "}
         <b>{mistake.correction}</b>

@@ -1,6 +1,6 @@
-# Spanish Tutor
+# Language Tutor
 
-A Next.js app for practising Spanish conversation with **Lucía**, an animated tutor avatar. Write or speak Spanish. Lucía answers aloud, and every mistake in your message is underlined. Tap one to see the correction and the rule behind it, in **English** or **Ukrainian**.
+A Next.js app for practising conversation in **Spanish, English, French or Polish** with an animated tutor avatar: **Lucía** (Madrid), **Emma** (London), **Chloé** (Paris) or **Zofia** (Kraków). Write or speak in the language you're learning. The tutor answers aloud, and every mistake in your message is underlined. Tap one to see the correction and the rule behind it, in **English** or **Ukrainian**.
 
 Powered by the Claude API (`claude-haiku-5-5`) with structured outputs.
 
@@ -37,12 +37,13 @@ The image is a multi-stage `node:24-alpine` build using Next's `standalone` outp
 
 ## Features
 
-- **Avatar**: an SVG woman who blinks, nods and moves her mouth while she speaks. Her voice is the browser's Spanish (es-ES) text-to-speech.
+- **Language picker**: Español, English, Français or Polski. Switching starts a new conversation with that language's tutor; the choice is remembered.
+- **Avatar**: an SVG woman who blinks, nods and moves her mouth while she speaks. Her voice is the browser's text-to-speech for the chosen language (es-ES, en-GB, fr-FR, pl-PL), preferring a female voice.
 - **Mistake underlines**: red wavy lines mark grammar, tense, agreement and prepositions. Orange marks spelling, accents and punctuation. Purple marks vocabulary and phrasing. Each fragment opens a popover showing `wrong → right` plus a short explanation.
 - **Corrected sentence and praise** under every message you send.
-- **Help language toggle (EN / UA)**: switches the interface, the explanations and the translations of Lucía's replies instantly. No new API call is needed.
-- **Level A1–C1**: changes Lucía's vocabulary and speaking speed, and how strict she is about punctuation.
-- **🎤 Dictation** in Chrome, Edge and Safari (Web Speech API, es-ES).
+- **Help language toggle (EN / UA)**: switches the interface, the explanations and the translations of the tutor's replies instantly. No new API call is needed. When learning English, EN shows explanations in simple English and no translation line.
+- **Level A1–C1**: changes the tutor's vocabulary and speaking speed, and how strict she is about punctuation.
+- **🎤 Dictation** in Chrome, Edge and Safari (Web Speech API, in the chosen language).
 
 ## How it works
 
@@ -50,7 +51,8 @@ The image is a multi-stage `node:24-alpine` build using Next's `standalone` outp
 |---|---|
 | `app/api/chat/route.ts` | Server route that calls `client.messages.parse` with a Zod schema (`zodOutputFormat`). The API key stays on the server. |
 | `lib/schema.ts` | Zod schema for each tutor turn: `mistakes[]` (`wrong`, `correction`, `type`, `explanation_en`, `explanation_uk`), `corrected_message`, `reply` + translations, and praise. |
-| `lib/prompt.ts` | Lucía's system prompt. |
+| `lib/languages.ts` | Per-language config: tutor persona, voices, what to check, prompt examples. Add a language here. |
+| `lib/prompt.ts` | The tutor's system prompt, built from the language config. |
 | `lib/auth.ts`, `proxy.ts`, `app/login/` | Login: credential check, signed session cookie, and the gate in front of every page and API route. |
 | `lib/locate.ts` | Finds each `wrong` fragment in your text and splits it into underlined segments. |
 | `lib/useSpeech.ts` | Text-to-speech, the talking state, and dictation hooks. |
