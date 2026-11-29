@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TARGET_LANGS } from "./languages";
+import { TOPIC_IDS } from "./topics";
 
 export const LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -67,7 +68,7 @@ export type TutorTurn = z.infer<typeof TutorTurnSchema>;
 export const ChatRequestSchema = z.object({
   language: z.enum(TARGET_LANGS).default("es"),
   level: z.enum(LEVELS).default("A2"),
-  topic: z.string().max(200).optional(),
+  topic: z.enum(TOPIC_IDS).optional(),
   history: z
     .array(
       z.object({

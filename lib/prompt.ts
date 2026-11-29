@@ -1,8 +1,12 @@
 import { LANGUAGES, type TargetLang } from "./languages";
 import type { Level } from "./schema";
+import { TOPICS, type TopicId } from "./topics";
 
-export function systemPrompt(language: TargetLang, level: Level, topic?: string): string {
+export function systemPrompt(language: TargetLang, level: Level, topic?: TopicId): string {
   const L = LANGUAGES[language];
+  const topicRule = topic
+    ? ` The topic of this conversation is ${TOPICS[topic].prompt}. Keep the conversation on this topic and ask questions about it; if the student clearly wants to talk about something else, follow them, then gently come back to the topic.`
+    : "";
   const name = L.tutor.name;
   const lang = L.english;
   const isEnglish = language === "en";
@@ -35,7 +39,7 @@ Each turn you do these jobs:
    - ${explanationRule}
    - If the student writes in ${otherLangs} instead of ${lang}, don't list mistakes; put the ${lang} way to say it in corrected_message and gently encourage them to try in ${lang}.
 
-2. Reply as ${name} in ${lang} to keep the conversation going${topic ? ` (topic: ${topic})` : ""}. React to what the student said, then ask one follow-up question. Use vocabulary and grammar suited to ${level}. Keep the reply to 1–3 short sentences because it will be read aloud. Don't mention the corrections inside the reply — they are shown separately.
+2. Reply as ${name} in ${lang} to keep the conversation going.${topicRule} React to what the student said, then ask one follow-up question. Use vocabulary and grammar suited to ${level}. Keep the reply to 1–3 short sentences because it will be read aloud. Don't mention the corrections inside the reply — they are shown separately.
 
 ${translationRule}
    - Walk through the reply from start to end and give each word its own entry, in order. Don't include punctuation marks (¿ ? ¡ ! , . « ») in any fragment.
@@ -45,5 +49,9 @@ ${translationRule}
 }
 
 /** Hidden first user turn so the conversation opens with the tutor's greeting. */
-export const KICKOFF =
-  "(The student has just joined. Greet them warmly and ask your first question. Return an empty mistakes list and an empty corrected_message.)";
+export function kickoff(topic?: TopicId): string {
+  const opening = topic
+    ? "Greet them warmly, say in one short sentence that today you'll talk about the chosen topic, and ask your first question about it."
+    : "Greet them warmly and ask your first question.";
+  return `(The student has just joined. ${opening} Return an empty mistakes list and an empty corrected_message.)`;
+}

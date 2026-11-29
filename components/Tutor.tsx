@@ -10,17 +10,23 @@ import { useCards } from "@/lib/cards";
 import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
 import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
 import { LEVELS, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
+import { TOPICS, TOPIC_IDS, type TopicId } from "@/lib/topics";
 import { useDictation, useTutorVoice } from "@/lib/useSpeech";
 
 type Entry =
   | { id: number; kind: "tutor"; turn: TutorTurn }
   | { id: number; kind: "student"; text: string; feedback?: TutorTurn };
 
-async function askTutor(language: TargetLang, level: Level, history: HistoryItem[]): Promise<TutorTurn> {
+async function askTutor(
+  language: TargetLang,
+  level: Level,
+  topic: TopicId,
+  history: HistoryItem[],
+): Promise<TutorTurn> {
   const res = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ language, level, history }),
+    body: JSON.stringify({ language, level, topic, history }),
   });
   if (res.status === 401) {
     window.location.href = "/login";
@@ -44,6 +50,8 @@ export function Tutor() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [prefsLoaded, setPrefsLoaded] = useState(false);
 
+  // null until the student picks a topic; the conversation only starts after that.
+  const [topic, setTopic] = useState<TopicId | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [lastTurn, setLastTurn] = useState<TutorTurn | null>(null);
@@ -59,7 +67,6 @@ export function Tutor() {
   const hasMistakes = entries.some((e) => e.kind === "student" && !!e.feedback?.mistakes?.length);
   const nextId = useRef(0);
   const requestId = useRef(0); // ignore answers from a conversation that was restarted
-  const startedFor = useRef<TargetLang | null>(null); // the language the current conversation is in
   const bottomRef = useRef<HTMLDivElement>(null);
   const dictationBase = useRef("");
 
@@ -103,18 +110,28 @@ export function Tutor() {
     [speak],
   );
 
-  const start = useCallback(async () => {
-    const rid = ++requestId.current;
+  /** Drop the current conversation and go back to the topic picker. Nothing is sent to the tutor. */
+  function reset() {
+    requestId.current++; // ignore any answer still on its way
     stop();
+    if (dictation.listening) dictation.toggle();
+    setTopic(null);
     setEntries([]);
     setHistory([]);
     setLastTurn(null);
     setError(null);
     setPopover(null);
     setInput("");
+    setBusy(false);
+  }
+
+  async function start(chosen: TopicId) {
+    reset();
+    const rid = requestId.current;
+    setTopic(chosen);
     setBusy(true);
     try {
-      const turn = await askTutor(target, level, []);
+      const turn = await askTutor(target, level, chosen, []);
       if (rid !== requestId.current) return;
       setHistory([{ role: "assistant", content: historyContent(turn) }]);
       showTutorTurn(turn);
@@ -123,19 +140,11 @@ export function Tutor() {
     } finally {
       if (rid === requestId.current) setBusy(false);
     }
-  }, [target, level, showTutorTurn, stop]);
-
-  // Open a conversation once preferences are loaded, and a fresh one whenever the language changes.
-  useEffect(() => {
-    if (prefsLoaded && startedFor.current !== target) {
-      startedFor.current = target;
-      start();
-    }
-  }, [prefsLoaded, target, start]);
+  }
 
   async function send() {
     const text = input.trim();
-    if (!text || busy) return;
+    if (!text || busy || !topic) return;
     const rid = requestId.current;
     const entryId = nextId.current++;
     const nextHistory: HistoryItem[] = [...history, { role: "user", content: text }];
@@ -146,7 +155,7 @@ export function Tutor() {
     setEntries((prev) => [...prev, { id: entryId, kind: "student", text }]);
     setBusy(true);
     try {
-      const turn = await askTutor(target, level, nextHistory);
+      const turn = await askTutor(target, level, topic, nextHistory);
       if (rid !== requestId.current) return;
       setEntries((prev) => prev.map((e) => (e.id === entryId && e.kind === "student" ? { ...e, feedback: turn } : e)));
       setHistory([...nextHistory, { role: "assistant", content: historyContent(turn) }]);
@@ -191,7 +200,14 @@ export function Tutor() {
         <div className="controls">
           <label>
             <span>{t.learning}</span>
-            <select value={target} onChange={(e) => setTarget(e.target.value as TargetLang)}>
+            <select
+              value={target}
+              onChange={(e) => {
+                // A conversation belongs to one language, so switching drops it and asks for a topic again.
+                reset();
+                setTarget(e.target.value as TargetLang);
+              }}
+            >
               {TARGET_LANGS.map((l) => (
                 <option key={l} value={l}>
                   {LANGUAGES[l].native}
@@ -226,7 +242,7 @@ export function Tutor() {
           >
             {voiceOn ? "🔊" : "🔇"}
           </button>
-          <button type="button" className="text-btn" onClick={start} hidden={view !== "chat"}>
+          <button type="button" className="text-btn" onClick={reset} hidden={view !== "chat" || !topic}>
             {t.restart}
           </button>
           <form method="post" action="/api/logout">
@@ -243,8 +259,30 @@ export function Tutor() {
         </main>
       )}
 
+      <main className="topics-main" hidden={view !== "chat" || topic !== null}>
+        <h2>{t.topicTitle}</h2>
+        <p className="topics-sub">{t.topicSubtitle}</p>
+        <div className="topics-grid">
+          {TOPIC_IDS.map((id) => (
+            <button key={id} type="button" className="topic-card" onClick={() => start(id)}>
+              <span className="topic-emoji" aria-hidden="true">
+                {TOPICS[id].emoji}
+              </span>
+              <span>{TOPICS[id][lang]}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="chip topics-random"
+          onClick={() => start(TOPIC_IDS[Math.floor(Math.random() * TOPIC_IDS.length)])}
+        >
+          {t.randomTopic}
+        </button>
+      </main>
+
       {/* Hidden, not unmounted, so the conversation survives a visit to the cards. */}
-      <main className="layout" hidden={view !== "chat"}>
+      <main className="layout" hidden={view !== "chat" || topic === null}>
         <section className="stage">
           <div className="avatar-card">
             <Avatar status={status} label={t.tutorRole} />
@@ -276,6 +314,14 @@ export function Tutor() {
         </section>
 
         <section className="conversation">
+          {topic && (
+            <div className="topic-bar">
+              <span>{t.topic}</span>
+              <b>
+                {TOPICS[topic].emoji} {TOPICS[topic][lang]}
+              </b>
+            </div>
+          )}
           {hasMistakes && (
             <div className="legend">
               <span className="wavy" lang={target}>

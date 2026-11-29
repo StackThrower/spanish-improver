@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { ChatRequestSchema, TutorTurnSchema } from "@/lib/schema";
-import { KICKOFF, systemPrompt } from "@/lib/prompt";
+import { kickoff, systemPrompt } from "@/lib/prompt";
 import { isAuthenticated } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   }
   const { language, level, topic, history } = parsed.data;
 
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: KICKOFF }, ...history];
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: kickoff(topic) }, ...history];
   if (messages[messages.length - 1].role !== "user") {
     return Response.json({ error: "The last message must come from the student" }, { status: 400 });
   }

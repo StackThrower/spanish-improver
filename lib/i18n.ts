@@ -33,6 +33,10 @@ type Strings = {
   inCards: string;
   removeCard: string;
   listen: string;
+  topicTitle: string;
+  topicSubtitle: string;
+  randomTopic: string;
+  topic: string;
 };
 
 const TYPES: Record<HelpLang, Record<MistakeType, string>> = {
@@ -113,6 +117,10 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
       inCards: "✓ У картках",
       removeCard: "Прибрати з карток",
       listen: "Прослухати",
+      topicTitle: "Про що поговоримо?",
+      topicSubtitle: `Оберіть тему — ${name} почне розмову ${L.ukIns} саме про неї.`,
+      randomTopic: "🎲 Випадкова тема",
+      topic: "Тема:",
     };
   }
   const name = L.tutor.name;
@@ -150,6 +158,10 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
     inCards: "✓ In cards",
     removeCard: "Remove from cards",
     listen: "Listen",
+    topicTitle: "What shall we talk about?",
+    topicSubtitle: `Pick a topic and ${name} will start the conversation in ${L.english} about it.`,
+    randomTopic: "🎲 Random topic",
+    topic: "Topic:",
   };
 }
 

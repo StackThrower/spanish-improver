@@ -229,3 +229,20 @@ select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid 
 .cards-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .cards-list .muted { color: var(--muted); flex: 1; min-width: 0; }
 .text-btn.danger { color: var(--err); }
+
+/* ---------- Topic picker ---------- */
+.topics-main { max-width: 960px; margin: 0 auto; padding: 32px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.topics-main h2 { margin: 0 0 6px; font-size: 1.5rem; }
+.topics-sub { margin: 0 0 24px; color: var(--muted); }
+.topics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; width: 100%; }
+.topic-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 108px; padding: 14px 12px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--ink); font-size: .95rem; line-height: 1.3;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.topic-card:hover, .topic-card:focus-visible { border-color: var(--accent); box-shadow: 0 6px 18px rgba(60, 30, 10, .1); transform: translateY(-2px); outline: none; }
+.topic-emoji { font-size: 1.9rem; line-height: 1; }
+.topics-random { margin-top: 24px; padding: 8px 18px; font-size: .95rem; }
+.topic-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: .88rem; margin-bottom: 10px; }
+.topic-bar b { color: var(--ink); font-weight: 600; }
