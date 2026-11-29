@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { linkSegments, type LinkedSegment } from "@/lib/align";
-import { pick, type HelpLang } from "@/lib/i18n";
+import { addCard, cardTranslation, findCard, removeCard, useCards } from "@/lib/cards";
+import { pick, uiStrings, type HelpLang } from "@/lib/i18n";
 import type { TargetLang } from "@/lib/languages";
 import type { TutorTurn } from "@/lib/schema";
 
@@ -13,16 +14,25 @@ type Props = {
   /** Classes for the target-language line and the translation line. */
   srcClass: string;
   trClass: string;
+  /** Say a word aloud in the target language. */
+  speak?: (text: string) => void;
 };
+
+type Selection = { turn: TutorTurn; link: number; top: number; left: number };
 
 /**
  * The tutor's reply and its translation, with every word clickable:
- * tapping a word on either side highlights its counterpart on the other.
+ * tapping a word on either side highlights its counterpart on the other
+ * and opens a small menu to hear it or add it to the flashcards.
  */
-export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
-  const [selected, setSelected] = useState<{ turn: TutorTurn; link: number } | null>(null);
-  const active = selected?.turn === turn ? selected.link : null;
+export function LinkedReply({ turn, lang, target, srcClass, trClass, speak }: Props) {
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const active = selected?.turn === turn ? selected : null;
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [menuLeft, setMenuLeft] = useState(0);
+  const cards = useCards();
+  const t = uiStrings(lang, target);
 
   const words = turn.reply_words ?? [];
   const translation = pick(turn, "reply", lang);
@@ -31,7 +41,7 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
 
   // Clear the highlight on a click elsewhere or on Escape.
   useEffect(() => {
-    if (active === null) return;
+    if (!active) return;
     const clear = (e: Event) => {
       if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) {
         setSelected(null);
@@ -45,7 +55,19 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
     };
   }, [active]);
 
-  const toggle = (link: number) => setSelected(active === link ? null : { turn, link });
+  // Keep the menu inside the reply's box.
+  useLayoutEffect(() => {
+    if (!active || !ref.current || !menuRef.current) return;
+    const max = ref.current.clientWidth - menuRef.current.offsetWidth;
+    setMenuLeft(Math.max(0, Math.min(active.left, max)));
+  }, [active]);
+
+  const toggle = (link: number, el: HTMLElement) => {
+    if (active?.link === link) return setSelected(null);
+    const box = ref.current!.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    setSelected({ turn, link, top: rect.bottom - box.top + 6, left: rect.left - box.left });
+  };
 
   const render = (segments: LinkedSegment[], focusable: boolean) =>
     segments.map((seg, i) =>
@@ -54,15 +76,15 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
       ) : (
         <span
           key={i}
-          className={`word${seg.link === active ? " selected" : ""}`}
+          className={`word${seg.link === active?.link ? " selected" : ""}`}
           role={focusable ? "button" : undefined}
           tabIndex={focusable ? 0 : undefined}
-          aria-pressed={focusable ? seg.link === active : undefined}
-          onClick={() => toggle(seg.link!)}
+          aria-pressed={focusable ? seg.link === active?.link : undefined}
+          onClick={(e) => toggle(seg.link!, e.currentTarget)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              toggle(seg.link!);
+              toggle(seg.link!, e.currentTarget);
             }
           }}
         >
@@ -70,6 +92,10 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
         </span>
       ),
     );
+
+  const link = active ? words[active.link] : undefined;
+  const meaning = link ? cardTranslation(link, lang) : "";
+  const card = link ? findCard(cards, target, link.word) : undefined;
 
   return (
     <div ref={ref} className="linked">
@@ -79,6 +105,44 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass }: Props) {
       {translation && (
         <div className={trClass} lang={lang}>
           {render(tr, false)}
+        </div>
+      )}
+
+      {active && link && (
+        <div ref={menuRef} className="word-menu" role="dialog" style={{ top: active.top, left: menuLeft }}>
+          <div className="word-menu-pair">
+            <b lang={target}>{link.word}</b>
+            {meaning && <span>— {meaning}</span>}
+          </div>
+          <div className="word-menu-actions">
+            {speak && (
+              <button type="button" className="icon-btn small" title={t.listen} onClick={() => speak(link.word)}>
+                🔊
+              </button>
+            )}
+            {card ? (
+              <button type="button" className="chip on" title={t.removeCard} onClick={() => removeCard(card.id)}>
+                {t.inCards}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="chip"
+                disabled={!meaning}
+                onClick={() =>
+                  addCard({
+                    target,
+                    word: link.word,
+                    en: target === "en" ? "" : link.en,
+                    uk: link.uk,
+                    context: turn.reply,
+                  })
+                }
+              >
+                {t.addCard}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

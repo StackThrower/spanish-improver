@@ -160,3 +160,72 @@ select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid 
 .login-error { margin: 0; color: var(--err); font-size: .88rem; }
 .login-card .send { margin-top: 4px; }
 .controls form { display: contents; }
+
+[hidden] { display: none !important; }
+
+/* ---------- Sections ---------- */
+.brand { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.tabs { display: inline-flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.tabs button { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; font-size: .9rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.tabs button.active { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(60, 30, 10, .12); }
+.badge { background: var(--accent); color: #fff; border-radius: 999px; font-size: .72rem; padding: 1px 7px; line-height: 1.4; }
+
+/* ---------- Word menu (tap a word in the tutor's reply) ---------- */
+.linked { position: relative; }
+.word-menu {
+  position: absolute; z-index: 5; width: max-content; max-width: min(320px, 100%);
+  background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+  box-shadow: 0 10px 30px rgba(60, 30, 10, .15); display: flex; flex-direction: column; gap: 6px;
+  font-size: .9rem; line-height: 1.35; white-space: normal;
+}
+.word-menu-pair { display: flex; gap: 6px; flex-wrap: wrap; }
+.word-menu-pair span { color: var(--muted); }
+.word-menu-actions { display: flex; gap: 8px; align-items: center; }
+.icon-btn.small { width: 30px; height: 30px; font-size: .85rem; flex: none; }
+.chip { border: 1px solid var(--accent); color: var(--accent); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: .85rem; }
+.chip:hover { background: var(--accent-soft); }
+.chip.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.chip:disabled { opacity: .45; cursor: default; }
+
+/* ---------- Flashcards ---------- */
+.cards-main { max-width: 720px; margin: 0 auto; padding: 24px; }
+.cards-view { display: flex; flex-direction: column; gap: 16px; }
+.cards-empty { background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 32px; text-align: center; color: var(--muted); line-height: 1.5; }
+.cards-toolbar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; font-size: .9rem; }
+.cards-summary { color: var(--muted); margin-right: auto; }
+.check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+.check input { accent-color: var(--accent); }
+.cards-progress { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; }
+.boxes { letter-spacing: 2px; color: var(--accent); font-size: .8rem; }
+
+.flash { perspective: 1200px; cursor: pointer; outline: none; }
+.flash:focus-visible .flash-face { box-shadow: 0 0 0 3px var(--accent); }
+.flash-inner { position: relative; min-height: 340px; transition: transform .45s cubic-bezier(.2, .7, .3, 1); transform-style: preserve-3d; }
+.flash.flipped .flash-inner { transform: rotateY(180deg); }
+.flash-face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+  box-shadow: 0 8px 24px rgba(60, 30, 10, .08); overflow: hidden;
+}
+.flash-face.back { transform: rotateY(180deg); background: #fffaf5; }
+.flash-img { max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 10px; }
+.flash-word { font-size: 2.2rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.flash-meaning { font-size: 1.8rem; line-height: 1.25; overflow-wrap: anywhere; }
+.flash-context { margin: 0; color: var(--muted); font-style: italic; font-size: .92rem; line-height: 1.45; max-width: 520px; }
+
+.cards-actions { display: flex; gap: 12px; justify-content: center; }
+.cards-actions button { min-width: 150px; }
+.again, .know { border: 0; color: #fff; padding: 11px 20px; border-radius: 12px; font-weight: 600; }
+.again { background: var(--err); }
+.know { background: var(--ok); }
+.cards-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cards-done { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; text-align: center; }
+.cards-done p { margin: 0 0 16px; font-size: 1.1rem; }
+
+.cards-list { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.cards-list summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.cards-list ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.cards-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.cards-list .muted { color: var(--muted); flex: 1; min-width: 0; }
+.text-btn.danger { color: var(--err); }

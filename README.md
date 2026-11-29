@@ -43,6 +43,8 @@ The image is a multi-stage `node:24-alpine` build using Next's `standalone` outp
 - **Corrected sentence and praise** under every message you send.
 - **Help language toggle (EN / UA)**: switches the interface, the explanations and the translations of the tutor's replies instantly. No new API call is needed. When learning English, EN shows explanations in simple English and no translation line.
 - **Level A1–C1**: changes the tutor's vocabulary and speaking speed, and how strict she is about punctuation.
+- **Word menu and flashcards**: tap a word in the tutor's reply to highlight its translation. A small menu lets you hear the word or add it to your cards (**+ Add to cards**). The **🃏 Cards** tab shows them one at a time, per language: a picture, the word with 🔊 pronunciation, and on the back the translation plus the sentence it came from. Cards are shuffled at random (toggle, or 🔀 Reshuffle), can be flipped to show the translation first, and are reviewed Leitner-style: **I know it** moves a card up a level and pushes the next review out (1, 3, 7, 14, 30 days), **Again** brings it back later in the round. Keys: Space flips, ← again, → I know it. Cards are stored in the browser's localStorage, so they stay on that device.
+- **Card pictures** come from Wikipedia (the article's lead image) and Wikimedia Commons, looked up by the English meaning through `/api/image`. No API key is needed. **Another picture** cycles through the results or hides the picture.
 - **🎤 Dictation** in Chrome, Edge and Safari (Web Speech API, in the chosen language).
 
 ## How it works
@@ -56,7 +58,9 @@ The image is a multi-stage `node:24-alpine` build using Next's `standalone` outp
 | `lib/auth.ts`, `proxy.ts`, `app/login/` | Login: credential check, signed session cookie, and the gate in front of every page and API route. |
 | `lib/locate.ts` | Finds each `wrong` fragment in your text and splits it into underlined segments. |
 | `lib/useSpeech.ts` | Text-to-speech, the talking state, and dictation hooks. |
-| `components/` | `Tutor` (page state), `Avatar`, `HighlightedText`, `MistakePopover`. |
+| `lib/cards.ts` | Flashcard store in localStorage (add, review, remove) and the Leitner review intervals. |
+| `app/api/image/route.ts` | Finds pictures for a card on Wikipedia / Wikimedia Commons. |
+| `components/` | `Tutor` (page state), `Avatar`, `HighlightedText`, `MistakePopover`, `LinkedReply` (word links + menu), `Flashcards`. |
 
 The server is stateless. The browser keeps the conversation and sends it with each request.
 

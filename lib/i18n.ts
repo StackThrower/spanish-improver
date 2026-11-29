@@ -27,6 +27,12 @@ type Strings = {
   mic: string;
   mistakesCount: (n: number) => string;
   types: Record<MistakeType, string>;
+  chatTab: string;
+  cardsTab: string;
+  addCard: string;
+  inCards: string;
+  removeCard: string;
+  listen: string;
 };
 
 const TYPES: Record<HelpLang, Record<MistakeType, string>> = {
@@ -101,6 +107,12 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
       mic: `Говоріть ${L.ukIns}`,
       mistakesCount: (n) => `${n} ${ukPlural(n, "помилка", "помилки", "помилок")}`,
       types: TYPES.uk,
+      chatTab: "Розмова",
+      cardsTab: "Картки",
+      addCard: "+ До карток",
+      inCards: "✓ У картках",
+      removeCard: "Прибрати з карток",
+      listen: "Прослухати",
     };
   }
   const name = L.tutor.name;
@@ -132,6 +144,68 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
     mic: `Speak in ${L.english}`,
     mistakesCount: (n) => `${n} mistake${n === 1 ? "" : "s"}`,
     types: TYPES.en,
+    chatTab: "Conversation",
+    cardsTab: "Cards",
+    addCard: "+ Add to cards",
+    inCards: "✓ In cards",
+    removeCard: "Remove from cards",
+    listen: "Listen",
+  };
+}
+
+/** Strings for the flashcards section. */
+export function cardStrings(help: HelpLang, target: TargetLang) {
+  const L = LANGUAGES[target];
+  if (help === "uk") {
+    return {
+      empty: `Карток ${L.ukGen} ще немає. У розмові натисніть на будь-яке слово у відповіді вчительки й виберіть «+ До карток».`,
+      summary: (total: number, due: number) =>
+        `${total} ${ukPlural(total, "картка", "картки", "карток")} · ${due} на повторення`,
+      modeDue: "На повторення",
+      modeAll: "Усі",
+      shuffle: "Перемішувати",
+      reshuffle: "🔀 Перемішати",
+      reverse: "Спершу переклад",
+      showAnswer: "Показати відповідь",
+      again: "✗ Ще раз",
+      know: "✓ Знаю",
+      progress: (i: number, n: number) => `${i} з ${n}`,
+      done: "Готово! 🎉",
+      caughtUp: "Наразі нічого повторювати — заходьте пізніше.",
+      practiceAll: "Повторити всі картки",
+      startOver: "Почати знову",
+      allCards: (n: number) => `Усі картки (${n})`,
+      delete: "Видалити",
+      nextImage: "Інша картинка",
+      hideImage: "Без картинки",
+      listen: "Прослухати",
+      hint: "Натисніть на картку, щоб перевернути · Пробіл — перевернути · ← ще раз · → знаю",
+      box: (b: number) => `Рівень ${b}`,
+    };
+  }
+  return {
+    empty: `No ${L.english} cards yet. In the conversation, tap any word in the tutor's reply and choose “+ Add to cards”.`,
+    summary: (total: number, due: number) => `${total} card${total === 1 ? "" : "s"} · ${due} to review`,
+    modeDue: "To review",
+    modeAll: "All",
+    shuffle: "Shuffle",
+    reshuffle: "🔀 Reshuffle",
+    reverse: "Translation first",
+    showAnswer: "Show answer",
+    again: "✗ Again",
+    know: "✓ I know it",
+    progress: (i: number, n: number) => `${i} of ${n}`,
+    done: "Done! 🎉",
+    caughtUp: "Nothing to review right now — come back later.",
+    practiceAll: "Practise all cards",
+    startOver: "Start over",
+    allCards: (n: number) => `All cards (${n})`,
+    delete: "Delete",
+    nextImage: "Another picture",
+    hideImage: "No picture",
+    listen: "Listen",
+    hint: "Tap the card to flip · Space flips · ← again · → I know it",
+    box: (b: number) => `Level ${b}`,
   };
 }
 

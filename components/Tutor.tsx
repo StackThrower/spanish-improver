@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "./Avatar";
+import { Flashcards } from "./Flashcards";
 import { HighlightedText } from "./HighlightedText";
 import { LinkedReply } from "./LinkedReply";
 import { MistakePopover } from "./MistakePopover";
+import { useCards } from "@/lib/cards";
 import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
 import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
 import { LEVELS, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
@@ -49,6 +51,8 @@ export function Tutor() {
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [popover, setPopover] = useState<{ mistake: Mistake; anchor: HTMLElement } | null>(null);
+  const [view, setView] = useState<"chat" | "cards">("chat");
+  const cardCount = useCards().filter((c) => c.target === target).length;
 
   const L = LANGUAGES[target];
   const t = uiStrings(lang, target);
@@ -73,6 +77,7 @@ export function Tutor() {
     if (isTargetLang(savedTarget)) setTarget(savedTarget);
     if (savedLevel && (LEVELS as readonly string[]).includes(savedLevel)) setLevel(savedLevel as Level);
     setVoiceOn(localStorage.getItem("voice") !== "off");
+    if (window.location.hash === "#cards") setView("cards");
     setPrefsLoaded(true);
   }, []);
 
@@ -159,10 +164,30 @@ export function Tutor() {
 
   const closePopover = useCallback(() => setPopover(null), []);
 
+  const switchView = (next: "chat" | "cards") => {
+    if (next === view) return;
+    stop();
+    if (dictation.listening) dictation.toggle();
+    setPopover(null);
+    setView(next);
+    window.history.replaceState(null, "", next === "cards" ? "#cards" : window.location.pathname + window.location.search);
+  };
+
   return (
     <>
       <header className="topbar">
-        <h1>{t.title}</h1>
+        <div className="brand">
+          <h1>{t.title}</h1>
+          <nav className="tabs" aria-label="Sections">
+            <button type="button" className={view === "chat" ? "active" : ""} onClick={() => switchView("chat")}>
+              💬 {t.chatTab}
+            </button>
+            <button type="button" className={view === "cards" ? "active" : ""} onClick={() => switchView("cards")}>
+              🃏 {t.cardsTab}
+              {cardCount > 0 && <span className="badge">{cardCount}</span>}
+            </button>
+          </nav>
+        </div>
         <div className="controls">
           <label>
             <span>{t.learning}</span>
@@ -174,7 +199,7 @@ export function Tutor() {
               ))}
             </select>
           </label>
-          <label>
+          <label hidden={view !== "chat"}>
             <span>{t.level}</span>
             <select value={level} onChange={(e) => setLevel(e.target.value as Level)}>
               {LEVELS.map((l) => (
@@ -201,7 +226,7 @@ export function Tutor() {
           >
             {voiceOn ? "🔊" : "🔇"}
           </button>
-          <button type="button" className="text-btn" onClick={start}>
+          <button type="button" className="text-btn" onClick={start} hidden={view !== "chat"}>
             {t.restart}
           </button>
           <form method="post" action="/api/logout">
@@ -212,7 +237,14 @@ export function Tutor() {
         </div>
       </header>
 
-      <main className="layout">
+      {view === "cards" && (
+        <main className="cards-main">
+          <Flashcards lang={lang} target={target} />
+        </main>
+      )}
+
+      {/* Hidden, not unmounted, so the conversation survives a visit to the cards. */}
+      <main className="layout" hidden={view !== "chat"}>
         <section className="stage">
           <div className="avatar-card">
             <Avatar status={status} label={t.tutorRole} />
@@ -224,7 +256,14 @@ export function Tutor() {
 
           <div className="speech" aria-live="polite">
             {lastTurn ? (
-              <LinkedReply turn={lastTurn} lang={lang} target={target} srcClass="speech-es" trClass="speech-tr" />
+              <LinkedReply
+                turn={lastTurn}
+                lang={lang}
+                target={target}
+                srcClass="speech-es"
+                trClass="speech-tr"
+                speak={speak}
+              />
             ) : (
               <p className="speech-es">…</p>
             )}
@@ -256,7 +295,14 @@ export function Tutor() {
                       {t.play}
                     </button>
                   </div>
-                  <LinkedReply turn={entry.turn} lang={lang} target={target} srcClass="text" trClass="translation" />
+                  <LinkedReply
+                    turn={entry.turn}
+                    lang={lang}
+                    target={target}
+                    srcClass="text"
+                    trClass="translation"
+                    speak={speak}
+                  />
                 </li>
               ) : (
                 <StudentEntry
