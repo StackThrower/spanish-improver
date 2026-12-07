@@ -9,7 +9,10 @@ export const runtime = "nodejs";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
 // Haiku 5.5 thinks adaptively; effort sets how hard. "medium" balances correction quality and latency.
-const EFFORT = (process.env.CLAUDE_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max";
+type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+const EFFORT = (process.env.CLAUDE_EFFORT || "medium") as Effort;
+// The opening greeting has no student message to check, so it needs little thinking; keep it quick.
+const KICKOFF_EFFORT = (process.env.CLAUDE_KICKOFF_EFFORT || "low") as Effort;
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY (or an `ant auth login` profile)
 
@@ -78,7 +81,7 @@ export async function POST(req: Request) {
       system: systemPrompt(language, level, topic),
       messages,
       output_config: {
-        effort: EFFORT,
+        effort: history.length === 0 ? KICKOFF_EFFORT : EFFORT,
         format: zodOutputFormat(TutorTurnSchema),
       },
     },

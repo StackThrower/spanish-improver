@@ -53,5 +53,5 @@ export function kickoff(topic?: TopicId): string {
   const opening = topic
     ? "Greet them warmly, say in one short sentence that today you'll talk about the chosen topic, and ask your first question about it."
     : "Greet them warmly and ask your first question.";
-  return `(The student has just joined. ${opening} Return an empty mistakes list and an empty corrected_message.)`;
+  return `(The student has just joined. ${opening} Return an empty mistakes list, an empty corrected_message and empty praise_en and praise_uk.)`;
 }
