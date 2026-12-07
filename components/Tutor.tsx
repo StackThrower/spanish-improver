@@ -9,7 +9,7 @@ import { MistakePopover } from "./MistakePopover";
 import { useCards } from "@/lib/cards";
 import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
 import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
-import { LEVELS, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
+import { LEVELS, type ChatEvent, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
 import { TOPICS, TOPIC_IDS, type TopicId } from "@/lib/topics";
 import { useDictation, useTutorVoice } from "@/lib/useSpeech";
 
@@ -17,14 +17,37 @@ type Entry =
   | { id: number; kind: "tutor"; turn: TutorTurn }
   | { id: number; kind: "student"; text: string; feedback?: TutorTurn };
 
+/** A turn still being written, with the missing fields filled in so it can be shown. */
+function fillTurn(turn: Partial<TutorTurn>): TutorTurn {
+  return {
+    mistakes: [],
+    corrected_message: "",
+    praise_en: "",
+    praise_uk: "",
+    reply: "",
+    reply_en: "",
+    reply_uk: "",
+    reply_words: [],
+    ...turn,
+  };
+}
+
+/**
+ * Ask the tutor for the next turn. The answer streams in: `onPartial` gets the fields finished
+ * so far (the corrections first, then the reply, then the translations), and the promise
+ * resolves with the whole turn.
+ */
 async function askTutor(
   language: TargetLang,
   level: Level,
   topic: TopicId,
   history: HistoryItem[],
+  onPartial: (turn: Partial<TutorTurn>) => void,
+  signal: AbortSignal,
 ): Promise<TutorTurn> {
   const res = await fetch("/api/chat", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ language, level, topic, history }),
   });
@@ -32,9 +55,28 @@ async function askTutor(
     window.location.href = "/login";
     throw new Error("Session expired");
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data as TutorTurn;
+  if (!res.ok || !res.body) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buffer += value;
+    let newline: number;
+    while ((newline = buffer.indexOf("\n")) !== -1) {
+      const line = buffer.slice(0, newline).trim();
+      buffer = buffer.slice(newline + 1);
+      if (!line) continue;
+      const event = JSON.parse(line) as ChatEvent;
+      if (event.type === "partial") onPartial(event.turn);
+      else if (event.type === "done") return event.turn;
+      else throw new Error(event.error);
+    }
+    if (done) throw new Error("The connection to the tutor was interrupted. Please try again.");
+  }
 }
 
 /** The turn as Claude sees it in the history; the word alignment is display-only, so it's left out. */
@@ -67,13 +109,14 @@ export function Tutor() {
   const hasMistakes = entries.some((e) => e.kind === "student" && !!e.feedback?.mistakes?.length);
   const nextId = useRef(0);
   const requestId = useRef(0); // ignore answers from a conversation that was restarted
+  const inFlight = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const dictationBase = useRef("");
 
   const { talking, speak, stop } = useTutorVoice(voiceOn, level, L.voice);
   const dictation = useDictation(L.voice.locale, (text) => setInput(`${dictationBase.current} ${text}`.trim()));
 
-  const status: Status = dictation.listening ? "listening" : busy ? "thinking" : talking ? "talking" : "idle";
+  const status: Status = dictation.listening ? "listening" : talking ? "talking" : busy ? "thinking" : "idle";
 
   // Load saved preferences after mount (localStorage isn't available during server render).
   useEffect(() => {
@@ -101,18 +144,62 @@ export function Tutor() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [entries]);
 
-  const showTutorTurn = useCallback(
-    (turn: TutorTurn) => {
+  /**
+   * Ask for the tutor's next turn and show it as it streams in: the tutor's bubble appears and
+   * is spoken as soon as the reply is written, and fills in with the translations afterwards.
+   * `onFeedback` receives the corrections of the student's message as soon as they're ready.
+   * Returns the finished turn, or null if the conversation was restarted meanwhile.
+   */
+  async function runTurn(
+    chosen: TopicId,
+    nextHistory: HistoryItem[],
+    onFeedback?: (turn: TutorTurn) => void,
+  ): Promise<TutorTurn | null> {
+    const rid = requestId.current;
+    let tutorId: number | null = null;
+    let spoken = false;
+
+    const show = (partial: Partial<TutorTurn>) => {
+      if (rid !== requestId.current) return;
+      const turn = fillTurn(partial);
+      if (onFeedback && partial.mistakes && partial.corrected_message !== undefined) onFeedback(turn);
+      if (partial.reply === undefined) return;
       setLastTurn(turn);
-      setEntries((prev) => [...prev, { id: nextId.current++, kind: "tutor", turn }]);
-      speak(turn.reply);
-    },
-    [speak],
-  );
+      const id = tutorId;
+      if (id === null) {
+        tutorId = nextId.current++;
+        setEntries((prev) => [...prev, { id: tutorId!, kind: "tutor", turn }]);
+      } else {
+        setEntries((prev) => prev.map((e) => (e.id === id && e.kind === "tutor" ? { ...e, turn } : e)));
+      }
+      if (!spoken) {
+        spoken = true;
+        speak(turn.reply);
+      }
+    };
+
+    const controller = new AbortController();
+    inFlight.current = controller;
+    try {
+      const turn = await askTutor(target, level, chosen, nextHistory, show, controller.signal);
+      if (rid !== requestId.current) return null;
+      show(turn);
+      return turn;
+    } catch (err) {
+      if (rid === requestId.current && tutorId !== null) {
+        // Take back a reply that was shown before the answer failed.
+        const id = tutorId;
+        stop();
+        setEntries((prev) => prev.filter((e) => e.id !== id));
+      }
+      throw err;
+    }
+  }
 
   /** Drop the current conversation and go back to the topic picker. Nothing is sent to the tutor. */
   function reset() {
     requestId.current++; // ignore any answer still on its way
+    inFlight.current?.abort(); // and stop the server from writing it
     stop();
     if (dictation.listening) dictation.toggle();
     setTopic(null);
@@ -131,12 +218,13 @@ export function Tutor() {
     setTopic(chosen);
     setBusy(true);
     try {
-      const turn = await askTutor(target, level, chosen, []);
-      if (rid !== requestId.current) return;
-      setHistory([{ role: "assistant", content: historyContent(turn) }]);
-      showTutorTurn(turn);
+      const turn = await runTurn(chosen, []);
+      if (turn) setHistory([{ role: "assistant", content: historyContent(turn) }]);
     } catch (err) {
-      if (rid === requestId.current) setError((err as Error).message);
+      if (rid === requestId.current) {
+        setLastTurn(null);
+        setError((err as Error).message);
+      }
     } finally {
       if (rid === requestId.current) setBusy(false);
     }
@@ -148,6 +236,7 @@ export function Tutor() {
     const rid = requestId.current;
     const entryId = nextId.current++;
     const nextHistory: HistoryItem[] = [...history, { role: "user", content: text }];
+    const previousTurn = lastTurn;
 
     stop();
     setInput("");
@@ -155,15 +244,15 @@ export function Tutor() {
     setEntries((prev) => [...prev, { id: entryId, kind: "student", text }]);
     setBusy(true);
     try {
-      const turn = await askTutor(target, level, topic, nextHistory);
-      if (rid !== requestId.current) return;
-      setEntries((prev) => prev.map((e) => (e.id === entryId && e.kind === "student" ? { ...e, feedback: turn } : e)));
-      setHistory([...nextHistory, { role: "assistant", content: historyContent(turn) }]);
-      showTutorTurn(turn);
+      const turn = await runTurn(topic, nextHistory, (feedback) =>
+        setEntries((prev) => prev.map((e) => (e.id === entryId && e.kind === "student" ? { ...e, feedback } : e))),
+      );
+      if (turn) setHistory([...nextHistory, { role: "assistant", content: historyContent(turn) }]);
     } catch (err) {
       if (rid !== requestId.current) return;
       // Drop the unanswered message and give the text back so the student can resend it.
       setEntries((prev) => prev.filter((e) => e.id !== entryId));
+      setLastTurn(previousTurn);
       setInput(text);
       setError((err as Error).message);
     } finally {

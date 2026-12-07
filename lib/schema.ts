@@ -43,11 +43,18 @@ export const WordLinkSchema = z.object({
     .describe("The matching fragment copied exactly from reply_uk, or an empty string if it has no counterpart"),
 });
 
+/**
+ * Fields are generated in this order and streamed to the browser as each one finishes:
+ * the feedback on the student's message first, then the reply (spoken as soon as it's ready),
+ * then the translations and the word alignment, which take the longest.
+ */
 export const TutorTurnSchema = z.object({
   mistakes: z.array(MistakeSchema),
   corrected_message: z
     .string()
     .describe("The student's whole message rewritten correctly and naturally in the language the student is learning"),
+  praise_en: z.string().describe("One short encouraging note in English about what the student did well"),
+  praise_uk: z.string().describe("The same note in Ukrainian"),
   reply: z
     .string()
     .describe("The tutor's spoken reply in the language the student is learning; it continues the conversation and ends with a question"),
@@ -56,13 +63,17 @@ export const TutorTurnSchema = z.object({
   reply_words: z
     .array(WordLinkSchema)
     .describe("Word-by-word alignment of reply with reply_en and reply_uk, covering every word of reply in order"),
-  praise_en: z.string().describe("One short encouraging note in English about what the student did well"),
-  praise_uk: z.string().describe("The same note in Ukrainian"),
 });
 
 export type Mistake = z.infer<typeof MistakeSchema>;
 export type WordLink = z.infer<typeof WordLinkSchema>;
 export type TutorTurn = z.infer<typeof TutorTurnSchema>;
+
+/** One line of the newline-delimited JSON stream /api/chat answers with. */
+export type ChatEvent =
+  | { type: "partial"; turn: Partial<TutorTurn> }
+  | { type: "done"; turn: TutorTurn }
+  | { type: "error"; error: string; status: number };
 
 /** Request body the browser sends to /api/chat. */
 export const ChatRequestSchema = z.object({
