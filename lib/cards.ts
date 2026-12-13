@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { HelpLang } from "./i18n";
 import { isTargetLang, type TargetLang } from "./languages";
 
 /**
@@ -15,6 +16,8 @@ export type Card = {
   word: string;
   en: string;
   uk: string;
+  /** Missing on cards saved before Russian was added. */
+  ru?: string;
   /** The tutor's sentence the word came from. */
   context?: string;
   createdAt: number;
@@ -91,7 +94,14 @@ export function findCard(cards: Card[], target: TargetLang, word: string): Card 
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-export function addCard(input: { target: TargetLang; word: string; en: string; uk: string; context?: string }) {
+export function addCard(input: {
+  target: TargetLang;
+  word: string;
+  en: string;
+  uk: string;
+  ru: string;
+  context?: string;
+}) {
   const cards = getSnapshot();
   if (findCard(cards, input.target, input.word)) return;
   const now = Date.now();
@@ -103,6 +113,7 @@ export function addCard(input: { target: TargetLang; word: string; en: string; u
       word: cleanWord(input.word),
       en: cleanWord(input.en),
       uk: cleanWord(input.uk),
+      ru: cleanWord(input.ru),
       context: input.context,
       createdAt: now,
       box: 0,
@@ -131,9 +142,16 @@ export function reviewCard(id: string, knew: boolean) {
 
 export const isDue = (card: Card, now = Date.now()) => card.due <= now;
 
-/** The translation to show in the help language, falling back to the other one. */
-export function cardTranslation(card: Pick<Card, "en" | "uk">, lang: "en" | "uk"): string {
-  return (lang === "en" ? card.en || card.uk : card.uk || card.en) || "";
+/** Which translations to fall back to, in order, when the help language's one is missing. */
+const FALLBACK: Record<HelpLang, HelpLang[]> = {
+  en: ["en", "uk", "ru"],
+  uk: ["uk", "ru", "en"],
+  ru: ["ru", "uk", "en"],
+};
+
+/** The translation to show in the help language, falling back to the others. */
+export function cardTranslation(card: Pick<Card, "en" | "uk" | "ru">, lang: HelpLang): string {
+  return FALLBACK[lang].map((l) => card[l]).find(Boolean) ?? "";
 }
 
 /** An English search phrase for the card's picture. */

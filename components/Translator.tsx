@@ -23,7 +23,7 @@ const SHOW_KEY = "translate:showTranslation";
 const toItem = (s: Sentence, newParagraph: boolean, key: string): Item => ({
   key,
   newParagraph,
-  text: { reply: s.source ?? "", reply_en: s.en ?? "", reply_uk: s.uk ?? "", reply_words: s.words ?? [] },
+  text: { reply: s.source ?? "", reply_en: s.en ?? "", reply_uk: s.uk ?? "", reply_ru: s.ru ?? "", reply_words: s.words ?? [] },
 });
 
 /**
@@ -256,7 +256,8 @@ export function Translator({
   }
 
   const items = result?.target === target ? result.chunks.flat() : [];
-  const trLang: HelpLang = target === "en" ? "uk" : lang;
+  // An English text has no English translation line: show Ukrainian instead.
+  const trLang: HelpLang = target === "en" && lang === "en" ? "uk" : lang;
   // Read the translated sentences (and highlight each one) if they are of the text in the box.
   const readsTranslation = items.length > 0 && result?.source === trimmed;
 

@@ -30,9 +30,10 @@ export const MistakeSchema = z.object({
   type: z.enum(MISTAKE_TYPES),
   explanation_en: z.string().describe("Short, friendly explanation in English"),
   explanation_uk: z.string().describe("The same explanation in Ukrainian"),
+  explanation_ru: z.string().describe("The same explanation in Russian"),
 });
 
-/** One meaning unit of the tutor's reply, linked to the matching fragments of both translations. */
+/** One meaning unit of the tutor's reply, linked to the matching fragments of the translations. */
 export const WordLinkSchema = z.object({
   word: z.string().describe("A word or short fixed expression copied exactly from reply"),
   en: z
@@ -41,6 +42,9 @@ export const WordLinkSchema = z.object({
   uk: z
     .string()
     .describe("The matching fragment copied exactly from reply_uk, or an empty string if it has no counterpart"),
+  ru: z
+    .string()
+    .describe("The matching fragment copied exactly from reply_ru, or an empty string if it has no counterpart"),
 });
 
 /**
@@ -55,14 +59,16 @@ export const TutorTurnSchema = z.object({
     .describe("The student's whole message rewritten correctly and naturally in the language the student is learning"),
   praise_en: z.string().describe("One short encouraging note in English about what the student did well"),
   praise_uk: z.string().describe("The same note in Ukrainian"),
+  praise_ru: z.string().describe("The same note in Russian"),
   reply: z
     .string()
     .describe("The tutor's spoken reply in the language the student is learning; it continues the conversation and ends with a question"),
   reply_en: z.string().describe("English translation of reply, or an empty string when reply is in English"),
   reply_uk: z.string().describe("Ukrainian translation of reply"),
+  reply_ru: z.string().describe("Russian translation of reply"),
   reply_words: z
     .array(WordLinkSchema)
-    .describe("Word-by-word alignment of reply with reply_en and reply_uk, covering every word of reply in order"),
+    .describe("Word-by-word alignment of reply with reply_en, reply_uk and reply_ru, covering every word of reply in order"),
 });
 
 export type Mistake = z.infer<typeof MistakeSchema>;
@@ -102,6 +108,9 @@ const SentenceWordSchema = z.object({
   uk: z
     .string()
     .describe("The matching fragment copied exactly from uk, or an empty string if it has no counterpart"),
+  ru: z
+    .string()
+    .describe("The matching fragment copied exactly from ru, or an empty string if it has no counterpart"),
 });
 
 /** One sentence of a text in the "translate" section, with its translations and word alignment. */
@@ -112,9 +121,10 @@ export const SentenceSchema = z.object({
   source: z.string().describe("The sentence copied exactly from the text"),
   en: z.string().describe("English translation of the sentence, or an empty string when the text is in English"),
   uk: z.string().describe("Ukrainian translation of the sentence"),
+  ru: z.string().describe("Russian translation of the sentence"),
   words: z
     .array(SentenceWordSchema)
-    .describe("Word-by-word alignment of source with en and uk, covering every word of source in order"),
+    .describe("Word-by-word alignment of source with en, uk and ru, covering every word of source in order"),
 });
 
 /** What Claude returns for a text to translate; sentences are streamed to the browser as each one finishes. */

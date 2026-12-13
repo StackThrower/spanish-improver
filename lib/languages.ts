@@ -20,7 +20,11 @@ export type LanguageInfo = {
   /** Ukrainian adjective forms: genitive ("вчителька іспанської") and instrumental ("говоріть іспанською"). */
   ukGen: string;
   ukIns: string;
-  tutor: { name: string; nameUk: string; from: string };
+  /** Russian forms: genitive ("учительница испанского"), adverb ("говорите по-испански") and prepositional ("текст на испанском"). */
+  ruGen: string;
+  ruAdv: string;
+  ruPrep: string;
+  tutor: { name: string; nameUk: string; nameRu: string; from: string };
   voice: VoiceProfile;
   placeholder: string;
   /** The "no mistakes" cheer, in the target language. */
@@ -42,7 +46,10 @@ export const LANGUAGES: Record<TargetLang, LanguageInfo> = {
     english: "Spanish",
     ukGen: "іспанської",
     ukIns: "іспанською",
-    tutor: { name: "Lucía", nameUk: "Лусія", from: "Madrid" },
+    ruGen: "испанского",
+    ruAdv: "по-испански",
+    ruPrep: "испанском",
+    tutor: { name: "Lucía", nameUk: "Лусія", nameRu: "Лусия", from: "Madrid" },
     voice: {
       locale: "es-ES",
       female: [
@@ -68,19 +75,22 @@ export const LANGUAGES: Record<TargetLang, LanguageInfo> = {
     cheer: "¡perfecto!",
     legendSample: "yo es",
     checks:
-      "grammar, verb tense and mood (including subjunctive), gender/number agreement, ser/estar, por/para, articles, prepositions, spelling, missing accents (á, é, í, ó, ú, ñ), word order, vocabulary that is wrong or unnatural, and calques from English or Ukrainian",
+      "grammar, verb tense and mood (including subjunctive), gender/number agreement, ser/estar, por/para, articles, prepositions, spelling, missing accents (á, é, í, ó, ú, ñ), word order, vocabulary that is wrong or unnatural, and calques from English, Ukrainian or Russian",
     notes:
       "Missing opening ¿ or ¡ counts as punctuation only at level B1 and above; ignore missing final periods and capitalization at the start of a message.",
     explanationExample: `"After 'espero que' use the subjunctive: 'tengas'."`,
     idiomExamples: `"a veces", "encantada de conocerte", "¿qué tal"`,
-    wordExample: `"juegas" → "you play" / "граєш"`,
+    wordExample: `"juegas" → "you play" / "граєш" / "играешь"`,
   },
   en: {
     native: "English",
     english: "English",
     ukGen: "англійської",
     ukIns: "англійською",
-    tutor: { name: "Emma", nameUk: "Емма", from: "London" },
+    ruGen: "английского",
+    ruAdv: "по-английски",
+    ruPrep: "английском",
+    tutor: { name: "Emma", nameUk: "Емма", nameRu: "Эмма", from: "London" },
     voice: {
       locale: "en-GB",
       female: [
@@ -103,19 +113,22 @@ export const LANGUAGES: Record<TargetLang, LanguageInfo> = {
     cheer: "perfect!",
     legendSample: "she go",
     checks:
-      "grammar, verb tenses and aspect (present perfect vs past simple, continuous forms), subject-verb agreement (third-person -s), articles (a/an/the), prepositions, countable/uncountable nouns, word order (especially in questions), phrasal verbs, spelling, vocabulary that is wrong or unnatural, false friends, and calques from Ukrainian",
+      "grammar, verb tenses and aspect (present perfect vs past simple, continuous forms), subject-verb agreement (third-person -s), articles (a/an/the), prepositions, countable/uncountable nouns, word order (especially in questions), phrasal verbs, spelling, vocabulary that is wrong or unnatural, false friends, and calques from Ukrainian or Russian",
     notes:
       'A lowercase "i" for the pronoun "I" counts as spelling; otherwise ignore missing final periods and capitalization at the start of a message.',
     explanationExample: `"With he/she/it the present simple verb takes -s: 'she goes'."`,
     idiomExamples: `"by the way", "look forward to", "how come"`,
-    wordExample: `"playing" → "граєш"`,
+    wordExample: `"playing" → "граєш" / "играешь"`,
   },
   fr: {
     native: "Français",
     english: "French",
     ukGen: "французької",
     ukIns: "французькою",
-    tutor: { name: "Chloé", nameUk: "Хлоя", from: "Paris" },
+    ruGen: "французского",
+    ruAdv: "по-французски",
+    ruPrep: "французском",
+    tutor: { name: "Chloé", nameUk: "Хлоя", nameRu: "Хлоя", from: "Paris" },
     voice: {
       locale: "fr-FR",
       female: [
@@ -137,19 +150,22 @@ export const LANGUAGES: Record<TargetLang, LanguageInfo> = {
     cheer: "parfait !",
     legendSample: "je va",
     checks:
-      "grammar, verb tense and mood (passé composé vs imparfait, subjunctive, conditional), the auxiliary avoir/être, past participle agreement, gender/number agreement, articles (including partitive du/de la/des), prepositions, elision (j', l', qu'), negation (ne… pas), spelling, missing or wrong accents (é, è, ê, à, â, ç, ô, î, û, ë), word order, vocabulary that is wrong or unnatural, and calques from English or Ukrainian",
+      "grammar, verb tense and mood (passé composé vs imparfait, subjunctive, conditional), the auxiliary avoir/être, past participle agreement, gender/number agreement, articles (including partitive du/de la/des), prepositions, elision (j', l', qu'), negation (ne… pas), spelling, missing or wrong accents (é, è, ê, à, â, ç, ô, î, û, ë), word order, vocabulary that is wrong or unnatural, and calques from English, Ukrainian or Russian",
     notes:
       "Ignore missing spaces before ? ! : ; and missing final periods and capitalization at the start of a message.",
     explanationExample: `"'Aller' is irregular in the present: 'je vais', not 'je va'."`,
     idiomExamples: `"il y a", "d'accord", "ça va", "tout à fait"`,
-    wordExample: `"joues" → "you play" / "граєш"`,
+    wordExample: `"joues" → "you play" / "граєш" / "играешь"`,
   },
   pl: {
     native: "Polski",
     english: "Polish",
     ukGen: "польської",
     ukIns: "польською",
-    tutor: { name: "Zofia", nameUk: "Зофія", from: "Kraków" },
+    ruGen: "польского",
+    ruAdv: "по-польски",
+    ruPrep: "польском",
+    tutor: { name: "Zofia", nameUk: "Зофія", nameRu: "Зофья", from: "Kraków" },
     voice: {
       locale: "pl-PL",
       female: [
@@ -173,7 +189,7 @@ export const LANGUAGES: Record<TargetLang, LanguageInfo> = {
       'Missing diacritics (e.g. "zolw" for "żółw") count as accent mistakes; ignore missing final periods and capitalization at the start of a message. Use the type "case" for wrong case endings.',
     explanationExample: `"After a negated verb the object goes into the genitive: 'nie mam czasu'."`,
     idiomExamples: `"na przykład", "w ogóle", "co słychać", "nie ma za co"`,
-    wordExample: `"grasz" → "you play" / "граєш"`,
+    wordExample: `"grasz" → "you play" / "граєш" / "играешь"`,
   },
 };
 

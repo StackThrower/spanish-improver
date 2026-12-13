@@ -8,7 +8,7 @@ import type { TargetLang } from "@/lib/languages";
 import type { TutorTurn } from "@/lib/schema";
 
 /** A text with its translations and word alignment: a tutor's reply, or a sentence being translated. */
-export type AlignedText = Pick<TutorTurn, "reply" | "reply_en" | "reply_uk" | "reply_words">;
+export type AlignedText = Pick<TutorTurn, "reply" | "reply_en" | "reply_uk" | "reply_ru" | "reply_words">;
 
 type Props = {
   turn: AlignedText;
@@ -42,7 +42,7 @@ export function LinkedReply({ turn, lang, trLang = lang, target, srcClass, trCla
   const words = turn.reply_words ?? [];
   const translation = pick(turn, "reply", trLang);
   const src = useMemo(() => linkSegments(turn.reply, words.map((w) => w.word)), [turn.reply, words]);
-  const tr = useMemo(() => linkSegments(translation, words.map((w) => w[trLang])), [translation, words, trLang]);
+  const tr = useMemo(() => linkSegments(translation, words.map((w) => w[trLang] ?? "")), [translation, words, trLang]);
 
   // Clear the highlight on a click elsewhere or on Escape.
   useEffect(() => {
@@ -140,6 +140,7 @@ export function LinkedReply({ turn, lang, trLang = lang, target, srcClass, trCla
                     word: link.word,
                     en: target === "en" ? "" : link.en,
                     uk: link.uk,
+                    ru: link.ru ?? "",
                     context: turn.reply,
                   })
                 }

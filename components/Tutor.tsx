@@ -8,13 +8,15 @@ import { LinkedReply } from "./LinkedReply";
 import { MistakePopover } from "./MistakePopover";
 import { Translator } from "./Translator";
 import { useCards } from "@/lib/cards";
-import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
+import { HELP_LANGS, isHelpLang, pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
 import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
 import { LEVELS, type ChatEvent, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
 import { TOPICS, TOPIC_IDS, type TopicId } from "@/lib/topics";
 import { useDictation, useTutorVoice } from "@/lib/useSpeech";
 
 type View = "chat" | "cards" | "translate";
+
+const HELP_LANG_LABELS: Record<HelpLang, string> = { en: "EN", uk: "UA", ru: "RU" };
 
 type Entry =
   | { id: number; kind: "tutor"; turn: TutorTurn }
@@ -27,9 +29,11 @@ function fillTurn(turn: Partial<TutorTurn>): TutorTurn {
     corrected_message: "",
     praise_en: "",
     praise_uk: "",
+    praise_ru: "",
     reply: "",
     reply_en: "",
     reply_uk: "",
+    reply_ru: "",
     reply_words: [],
     ...turn,
   };
@@ -126,7 +130,7 @@ export function Tutor() {
     const savedLang = localStorage.getItem("helpLang");
     const savedLevel = localStorage.getItem("level");
     const savedTarget = localStorage.getItem("targetLang");
-    if (savedLang === "en" || savedLang === "uk") setLang(savedLang);
+    if (isHelpLang(savedLang)) setLang(savedLang);
     if (isTargetLang(savedTarget)) setTarget(savedTarget);
     if (savedLevel && (LEVELS as readonly string[]).includes(savedLevel)) setLevel(savedLevel as Level);
     setVoiceOn(localStorage.getItem("voice") !== "off");
@@ -324,9 +328,9 @@ export function Tutor() {
             </select>
           </label>
           <div className="lang-toggle" role="group" aria-label="Help language">
-            {(["en", "uk"] as const).map((l) => (
+            {HELP_LANGS.map((l) => (
               <button key={l} type="button" className={lang === l ? "active" : ""} onClick={() => setLang(l)}>
-                {l === "en" ? "EN" : "UA"}
+                {HELP_LANG_LABELS[l]}
               </button>
             ))}
           </div>

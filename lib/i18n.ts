@@ -1,7 +1,12 @@
 import { LANGUAGES, type TargetLang } from "./languages";
 import type { MistakeType } from "./schema";
 
-export type HelpLang = "en" | "uk";
+export const HELP_LANGS = ["en", "uk", "ru"] as const;
+export type HelpLang = (typeof HELP_LANGS)[number];
+
+export function isHelpLang(value: unknown): value is HelpLang {
+  return typeof value === "string" && (HELP_LANGS as readonly string[]).includes(value);
+}
 export type Status = "idle" | "thinking" | "talking" | "listening";
 
 type Strings = {
@@ -69,9 +74,24 @@ const TYPES: Record<HelpLang, Record<MistakeType, string>> = {
     punctuation: "Пунктуація",
     style: "Природніше звучання",
   },
+  ru: {
+    grammar: "Грамматика",
+    verb_tense: "Время / наклонение глагола",
+    agreement: "Согласование рода / числа",
+    spelling: "Орфография",
+    accent: "Ударение / диакритика",
+    case: "Падеж",
+    vocabulary: "Лексика",
+    word_order: "Порядок слов",
+    preposition: "Предлог",
+    article: "Артикль",
+    punctuation: "Пунктуация",
+    style: "Естественнее",
+  },
 };
 
-function ukPlural(n: number, one: string, few: string, many: string): string {
+/** Ukrainian and Russian plural forms: 1 помилка / 2 помилки / 5 помилок. */
+function slavicPlural(n: number, one: string, few: string, many: string): string {
   const m10 = n % 10;
   const m100 = n % 100;
   if (m10 === 1 && m100 !== 11) return one;
@@ -110,7 +130,7 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
       play: "▶ слухати",
       voice: "Голос увімк./вимк.",
       mic: `Говоріть ${L.ukIns}`,
-      mistakesCount: (n) => `${n} ${ukPlural(n, "помилка", "помилки", "помилок")}`,
+      mistakesCount: (n) => `${n} ${slavicPlural(n, "помилка", "помилки", "помилок")}`,
       types: TYPES.uk,
       chatTab: "Розмова",
       cardsTab: "Картки",
@@ -122,6 +142,49 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
       topicTitle: "Про що поговоримо?",
       topicSubtitle: `Оберіть тему — ${name} почне розмову ${L.ukIns} саме про неї.`,
       randomTopic: "🎲 Випадкова тема",
+      topic: "Тема:",
+    };
+  }
+  if (help === "ru") {
+    const name = L.tutor.nameRu;
+    return {
+      title: "Языковой репетитор",
+      learning: "Изучаю",
+      level: "Уровень",
+      restart: "Новый разговор",
+      logout: "Выйти",
+      replay: "↻ Прослушать ещё раз",
+      legend: "— так подчёркнуты ошибки в ваших сообщениях. Нажмите на ошибку, чтобы увидеть исправление и объяснение.",
+      send: "Отправить",
+      hint: "Enter — отправить · Shift+Enter — новая строка",
+      placeholder: L.placeholder,
+      status: {
+        idle: `Ваша учительница ${L.ruGen}`,
+        thinking: `${name} читает ваше сообщение…`,
+        talking: `${name} говорит`,
+        listening: `Слушаю… говорите ${L.ruAdv}`,
+      },
+      tutorRole: `${name}, ваша учительница ${L.ruGen}`,
+      you: "Вы",
+      corrected: "Правильно:",
+      sayItInTarget: `${L.ruAdv[0].toUpperCase()}${L.ruAdv.slice(1)}:`,
+      perfect: `✓ Без ошибок — ${L.cheer}`,
+      checking: "Проверяю…",
+      play: "▶ слушать",
+      voice: "Голос вкл./выкл.",
+      mic: `Говорите ${L.ruAdv}`,
+      mistakesCount: (n) => `${n} ${slavicPlural(n, "ошибка", "ошибки", "ошибок")}`,
+      types: TYPES.ru,
+      chatTab: "Разговор",
+      cardsTab: "Карточки",
+      translateTab: "Перевод",
+      addCard: "+ В карточки",
+      inCards: "✓ В карточках",
+      removeCard: "Убрать из карточек",
+      listen: "Прослушать",
+      topicTitle: "О чём поговорим?",
+      topicSubtitle: `Выберите тему — ${name} начнёт разговор ${L.ruAdv} именно о ней.`,
+      randomTopic: "🎲 Случайная тема",
       topic: "Тема:",
     };
   }
@@ -175,7 +238,7 @@ export function cardStrings(help: HelpLang, target: TargetLang) {
     return {
       empty: `Карток ${L.ukGen} ще немає. У розмові чи в перекладі натисніть на будь-яке слово й виберіть «+ До карток».`,
       summary: (total: number, due: number) =>
-        `${total} ${ukPlural(total, "картка", "картки", "карток")} · ${due} на повторення`,
+        `${total} ${slavicPlural(total, "картка", "картки", "карток")} · ${due} на повторення`,
       modeDue: "На повторення",
       modeAll: "Усі",
       shuffle: "Перемішувати",
@@ -196,6 +259,33 @@ export function cardStrings(help: HelpLang, target: TargetLang) {
       listen: "Прослухати",
       hint: "Натисніть на картку, щоб перевернути · Пробіл — перевернути · ← ще раз · → знаю",
       box: (b: number) => `Рівень ${b}`,
+    };
+  }
+  if (help === "ru") {
+    return {
+      empty: `Карточек ${L.ruGen} пока нет. В разговоре или в переводе нажмите на любое слово и выберите «+ В карточки».`,
+      summary: (total: number, due: number) =>
+        `${total} ${slavicPlural(total, "карточка", "карточки", "карточек")} · ${due} на повторение`,
+      modeDue: "На повторение",
+      modeAll: "Все",
+      shuffle: "Перемешивать",
+      reshuffle: "🔀 Перемешать",
+      reverse: "Сначала перевод",
+      showAnswer: "Показать ответ",
+      again: "✗ Ещё раз",
+      know: "✓ Знаю",
+      progress: (i: number, n: number) => `${i} из ${n}`,
+      done: "Готово! 🎉",
+      caughtUp: "Сейчас повторять нечего — заходите позже.",
+      practiceAll: "Повторить все карточки",
+      startOver: "Начать заново",
+      allCards: (n: number) => `Все карточки (${n})`,
+      delete: "Удалить",
+      nextImage: "Другая картинка",
+      hideImage: "Без картинки",
+      listen: "Прослушать",
+      hint: "Нажмите на карточку, чтобы перевернуть · Пробел — перевернуть · ← ещё раз · → знаю",
+      box: (b: number) => `Уровень ${b}`,
     };
   }
   return {
@@ -245,6 +335,24 @@ export function translateStrings(help: HelpLang, target: TargetLang) {
       hint: "Ctrl+Enter — перекласти · натисніть на слово, щоб побачити переклад і додати його до карток",
     };
   }
+  if (help === "ru") {
+    return {
+      title: "Перевод публикаций",
+      subtitle: `Вставьте текст на ${L.ruPrep} — пост, новость или статью. Под каждым предложением появится перевод, а любое слово можно нажать и добавить в карточки.`,
+      placeholder: `Вставьте сюда текст на ${L.ruPrep}…`,
+      translate: "Перевести",
+      translating: "Перевожу…",
+      stop: "Остановить перевод",
+      clear: "Очистить",
+      listen: "Озвучить",
+      stopListening: "Остановить",
+      listenSentence: "Прослушать предложение",
+      showTranslation: "Показывать перевод",
+      count: (n: number, max: number) => `${n} / ${max}`,
+      tooLong: (max: number) => `Текст слишком длинный — не больше ${max} символов.`,
+      hint: "Ctrl+Enter — перевести · нажмите на слово, чтобы увидеть перевод и добавить его в карточки",
+    };
+  }
   return {
     title: "Translate a post",
     subtitle: `Paste a text in ${L.english}: a post, a news story or an article. A translation appears under every sentence, and you can tap any word to add it to your cards.`,
@@ -263,7 +371,7 @@ export function translateStrings(help: HelpLang, target: TargetLang) {
   };
 }
 
-/** Pick the `_en` / `_uk` variant of a bilingual field. */
+/** Pick the `_en` / `_uk` / `_ru` variant of a multilingual field. */
 export function pick<T extends Record<string, unknown>>(obj: T, base: string, lang: HelpLang): string {
   return String(obj[`${base}_${lang}`] ?? "");
 }
