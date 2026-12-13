@@ -122,8 +122,11 @@ export function updateCard(id: string, patch: Partial<Omit<Card, "id">>) {
 export function reviewCard(id: string, knew: boolean) {
   const card = getSnapshot().find((c) => c.id === id);
   if (!card) return;
-  const box = knew ? Math.min(MAX_BOX, card.box + 1) : 0;
-  updateCard(id, { box, due: Date.now() + INTERVALS[box] * DAY });
+  const now = Date.now();
+  // Knowing a card reviewed ahead of schedule keeps its box, so practising the whole deck
+  // doesn't push cards out for weeks; it only restarts the current interval.
+  const box = !knew ? 0 : isDue(card, now) ? Math.min(MAX_BOX, card.box + 1) : card.box;
+  updateCard(id, { box, due: now + INTERVALS[box] * DAY });
 }
 
 export const isDue = (card: Card, now = Date.now()) => card.due <= now;

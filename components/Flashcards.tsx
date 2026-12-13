@@ -47,7 +47,7 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
   const dueCount = deck.filter((c) => isDue(c)).length;
   const { speak } = useTutorVoice(true, "A2", LANGUAGES[target].voice);
 
-  const [mode, setMode] = useState<Mode>("due");
+  const [mode, setMode] = useState<Mode>("all");
   const [shuffleOn, setShuffleOn] = useState(true);
   const [reverse, setReverse] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -56,6 +56,7 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
   useEffect(() => {
     setShuffleOn(localStorage.getItem("cards:shuffle") !== "off");
     setReverse(localStorage.getItem("cards:reverse") === "on");
+    if (localStorage.getItem("cards:mode") === "due") setMode("due");
   }, []);
 
   const deckRef = useRef(deck);
@@ -64,9 +65,12 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
   const build = useCallback(
     (m: Mode, mix: boolean) => {
       const now = Date.now();
-      const pool = deckRef.current.filter((c) => m === "all" || isDue(c, now));
-      const ordered = mix ? shuffle(pool) : [...pool].sort((a, b) => a.due - b.due || a.createdAt - b.createdAt);
-      setSession({ ids: ordered.map((c) => c.id), pos: 0 });
+      const order = (cards: Card[]) =>
+        mix ? shuffle(cards) : [...cards].sort((a, b) => a.due - b.due || a.createdAt - b.createdAt);
+      const due = deckRef.current.filter((c) => isDue(c, now));
+      // "All" goes through the whole deck, due cards first; the rest are early reviews.
+      const rest = m === "all" ? deckRef.current.filter((c) => !isDue(c, now)) : [];
+      setSession({ ids: [...order(due), ...order(rest)].map((c) => c.id), pos: 0 });
       setFlipped(false);
     },
     [],
@@ -94,7 +98,7 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
         if (!knew) {
           // Show it again a few cards later in this round.
           ids.splice(pos, 1);
-          ids.splice(Math.min(ids.length, pos + 3), 0, card.id);
+          ids.splice(Math.min(ids.length, pos + 5), 0, card.id);
           return { ids, pos };
         }
         return { ids, pos: pos + 1 };
@@ -178,7 +182,15 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
         <span className="cards-summary">{s.summary(deck.length, dueCount)}</span>
         <div className="lang-toggle" role="group">
           {(["due", "all"] as const).map((m) => (
-            <button key={m} type="button" className={mode === m ? "active" : ""} onClick={() => setMode(m)}>
+            <button
+              key={m}
+              type="button"
+              className={mode === m ? "active" : ""}
+              onClick={() => {
+                setMode(m);
+                localStorage.setItem("cards:mode", m);
+              }}
+            >
               {m === "due" ? s.modeDue : s.modeAll}
             </button>
           ))}
@@ -278,7 +290,11 @@ export function Flashcards({ lang, target }: { lang: HelpLang; target: TargetLan
         <div className="cards-done">
           <p>{queue.length ? s.done : s.caughtUp}</p>
           <div className="cards-actions">
-            <button type="button" className="send" onClick={() => (mode === "all" ? build("all", shuffleOn) : setMode("all"))}>
+            <button type="button" className="send" onClick={() => {
+                if (mode === "all") return build("all", shuffleOn);
+                setMode("all");
+                localStorage.setItem("cards:mode", "all");
+              }}>
               {mode === "all" ? s.startOver : s.practiceAll}
             </button>
           </div>
