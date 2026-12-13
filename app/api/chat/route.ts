@@ -1,54 +1,25 @@
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { partialParse } from "@anthropic-ai/sdk/_vendor/partial-json-parser/parser";
 import { ChatRequestSchema, TutorTurnSchema, type ChatEvent, type TutorTurn } from "@/lib/schema";
 import { kickoff, systemPrompt } from "@/lib/prompt";
 import { isAuthenticated } from "@/lib/auth";
+import { MODEL, client, errorMessage, parsePartialObject, type Effort } from "@/lib/anthropic";
 
 export const runtime = "nodejs";
 
-const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
-// Haiku 5.5 thinks adaptively; effort sets how hard. "medium" balances correction quality and latency.
-type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+// "medium" balances correction quality and latency.
 const EFFORT = (process.env.CLAUDE_EFFORT || "medium") as Effort;
 // The opening greeting has no student message to check, so it needs little thinking; keep it quick.
 const KICKOFF_EFFORT = (process.env.CLAUDE_KICKOFF_EFFORT || "low") as Effort;
-
-const client = new Anthropic(); // reads ANTHROPIC_API_KEY (or an `ant auth login` profile)
 
 /**
  * The fields of a partial JSON object that are already complete. Fields arrive one after another,
  * so every field except the one being written is finished.
  */
 function completeFields(json: string): Partial<TutorTurn> {
-  let parsed: unknown;
-  try {
-    parsed = partialParse(json);
-  } catch {
-    return {};
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-  const entries = Object.entries(parsed);
-  return Object.fromEntries(entries.slice(0, -1)) as Partial<TutorTurn>;
-}
-
-function errorMessage(error: unknown): { error: string; status: number } {
-  if (error instanceof Anthropic.AuthenticationError) {
-    console.error("Anthropic authentication failed — check ANTHROPIC_API_KEY");
-    return { error: "Server is missing a valid Anthropic API key.", status: 500 };
-  }
-  if (error instanceof Anthropic.RateLimitError) {
-    return { error: "Too many requests — wait a moment and try again.", status: 429 };
-  }
-  if (error instanceof Anthropic.APIError) {
-    console.error(`Anthropic API error ${error.status}:`, error.message);
-    return { error: "The tutor is unavailable right now.", status: 502 };
-  }
-  console.error(error);
-  return {
-    error: "Unexpected server error — see the server log. On a fresh setup, check ANTHROPIC_API_KEY in .env.local.",
-    status: 500,
-  };
+  const parsed = parsePartialObject(json);
+  if (!parsed) return {};
+  return Object.fromEntries(Object.entries(parsed).slice(0, -1)) as Partial<TutorTurn>;
 }
 
 /**

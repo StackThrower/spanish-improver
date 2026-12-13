@@ -6,12 +6,15 @@ import { Flashcards } from "./Flashcards";
 import { HighlightedText } from "./HighlightedText";
 import { LinkedReply } from "./LinkedReply";
 import { MistakePopover } from "./MistakePopover";
+import { Translator } from "./Translator";
 import { useCards } from "@/lib/cards";
 import { pick, uiStrings, type HelpLang, type Status } from "@/lib/i18n";
 import { LANGUAGES, TARGET_LANGS, isTargetLang, type TargetLang } from "@/lib/languages";
 import { LEVELS, type ChatEvent, type HistoryItem, type Level, type Mistake, type TutorTurn } from "@/lib/schema";
 import { TOPICS, TOPIC_IDS, type TopicId } from "@/lib/topics";
 import { useDictation, useTutorVoice } from "@/lib/useSpeech";
+
+type View = "chat" | "cards" | "translate";
 
 type Entry =
   | { id: number; kind: "tutor"; turn: TutorTurn }
@@ -101,7 +104,7 @@ export function Tutor() {
   const [error, setError] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [popover, setPopover] = useState<{ mistake: Mistake; anchor: HTMLElement } | null>(null);
-  const [view, setView] = useState<"chat" | "cards">("chat");
+  const [view, setView] = useState<View>("chat");
   const cardCount = useCards().filter((c) => c.target === target).length;
 
   const L = LANGUAGES[target];
@@ -127,7 +130,8 @@ export function Tutor() {
     if (isTargetLang(savedTarget)) setTarget(savedTarget);
     if (savedLevel && (LEVELS as readonly string[]).includes(savedLevel)) setLevel(savedLevel as Level);
     setVoiceOn(localStorage.getItem("voice") !== "off");
-    if (window.location.hash === "#cards") setView("cards");
+    const hash = window.location.hash.slice(1);
+    if (hash === "cards" || hash === "translate") setView(hash);
     setPrefsLoaded(true);
   }, []);
 
@@ -262,13 +266,13 @@ export function Tutor() {
 
   const closePopover = useCallback(() => setPopover(null), []);
 
-  const switchView = (next: "chat" | "cards") => {
+  const switchView = (next: View) => {
     if (next === view) return;
     stop();
     if (dictation.listening) dictation.toggle();
     setPopover(null);
     setView(next);
-    window.history.replaceState(null, "", next === "cards" ? "#cards" : window.location.pathname + window.location.search);
+    window.history.replaceState(null, "", next === "chat" ? window.location.pathname + window.location.search : `#${next}`);
   };
 
   return (
@@ -283,6 +287,13 @@ export function Tutor() {
             <button type="button" className={view === "cards" ? "active" : ""} onClick={() => switchView("cards")}>
               🃏 {t.cardsTab}
               {cardCount > 0 && <span className="badge">{cardCount}</span>}
+            </button>
+            <button
+              type="button"
+              className={view === "translate" ? "active" : ""}
+              onClick={() => switchView("translate")}
+            >
+              📰 {t.translateTab}
             </button>
           </nav>
         </div>
@@ -347,6 +358,11 @@ export function Tutor() {
           <Flashcards lang={lang} target={target} />
         </main>
       )}
+
+      {/* Hidden, not unmounted, so a translation keeps streaming in during a visit to another tab. */}
+      <main className="translate-main" hidden={view !== "translate"}>
+        <Translator lang={lang} target={target} level={level} active={view === "translate"} />
+      </main>
 
       <main className="topics-main" hidden={view !== "chat" || topic !== null}>
         <h2>{t.topicTitle}</h2>

@@ -21,7 +21,10 @@ export function useTutorVoice(enabled: boolean, level: Level, profile: VoiceProf
     return () => speechSynthesis.removeEventListener("voiceschanged", pickVoice);
   }, [profile]);
 
+  const generation = useRef(0); // events from speech that was stopped are ignored
+
   const stop = useCallback(() => {
+    generation.current++;
     if (timerRef.current) clearTimeout(timerRef.current);
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     setTalking(false);
@@ -33,23 +36,41 @@ export function useTutorVoice(enabled: boolean, level: Level, profile: VoiceProf
     timerRef.current = setTimeout(() => setTalking(false), Math.min(9000, 400 + text.length * 60));
   }, []);
 
+  /**
+   * Say a text, or several sentences one after another (long texts are read sentence by sentence,
+   * because some browsers cut a long utterance off). `onPart` gets the index of the sentence being
+   * read, and null once reading ends or is stopped.
+   */
   const speak = useCallback(
-    (text: string) => {
+    (text: string | string[], onPart?: (index: number | null) => void) => {
       stop();
-      if (!text) return;
-      if (!enabled || !("speechSynthesis" in window)) return mime(text);
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = profile.locale;
+      const gen = generation.current;
+      const parts = (Array.isArray(text) ? text : [text]).map((p) => p.trim()).filter(Boolean);
+      if (!parts.length) return;
+      if (!enabled || !("speechSynthesis" in window)) return mime(parts.join(" "));
       const choice = voiceRef.current;
-      if (choice) u.voice = choice.voice;
-      u.rate = level === "A1" ? 0.82 : level === "A2" ? 0.9 : 1;
-      // If no known female voice is installed, raise the pitch so the voice sounds more feminine.
-      u.pitch = choice?.female ? 1.05 : 1.35;
-      u.onstart = () => setTalking(true);
-      u.onend = () => setTalking(false);
-      // Browsers block speech before the first click on the page; still animate the avatar.
-      u.onerror = (e) => (e.error === "not-allowed" ? mime(text) : setTalking(false));
-      speechSynthesis.speak(u);
+      const finish = () => {
+        if (gen !== generation.current) return;
+        setTalking(false);
+        onPart?.(null);
+      };
+      parts.forEach((part, i) => {
+        const u = new SpeechSynthesisUtterance(part);
+        u.lang = profile.locale;
+        if (choice) u.voice = choice.voice;
+        u.rate = level === "A1" ? 0.82 : level === "A2" ? 0.9 : 1;
+        // If no known female voice is installed, raise the pitch so the voice sounds more feminine.
+        u.pitch = choice?.female ? 1.05 : 1.35;
+        u.onstart = () => {
+          if (gen !== generation.current) return;
+          setTalking(true);
+          onPart?.(i);
+        };
+        u.onend = () => i === parts.length - 1 && finish();
+        // Browsers block speech before the first click on the page; still animate the avatar.
+        u.onerror = (e) => (e.error === "not-allowed" ? i === 0 && mime(part) : finish());
+        speechSynthesis.speak(u);
+      });
     },
     [enabled, level, mime, stop, profile],
   );

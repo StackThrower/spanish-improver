@@ -7,9 +7,14 @@ import { pick, uiStrings, type HelpLang } from "@/lib/i18n";
 import type { TargetLang } from "@/lib/languages";
 import type { TutorTurn } from "@/lib/schema";
 
+/** A text with its translations and word alignment: a tutor's reply, or a sentence being translated. */
+export type AlignedText = Pick<TutorTurn, "reply" | "reply_en" | "reply_uk" | "reply_words">;
+
 type Props = {
-  turn: TutorTurn;
+  turn: AlignedText;
   lang: HelpLang;
+  /** Language of the translation line, if not the help language (e.g. Ukrainian when the text is English). */
+  trLang?: HelpLang;
   target: TargetLang;
   /** Classes for the target-language line and the translation line. */
   srcClass: string;
@@ -18,14 +23,14 @@ type Props = {
   speak?: (text: string) => void;
 };
 
-type Selection = { turn: TutorTurn; link: number; top: number; left: number };
+type Selection = { turn: AlignedText; link: number; top: number; left: number };
 
 /**
- * The tutor's reply and its translation, with every word clickable:
+ * A text (the tutor's reply, or a sentence being translated) and its translation, with every word clickable:
  * tapping a word on either side highlights its counterpart on the other
  * and opens a small menu to hear it or add it to the flashcards.
  */
-export function LinkedReply({ turn, lang, target, srcClass, trClass, speak }: Props) {
+export function LinkedReply({ turn, lang, trLang = lang, target, srcClass, trClass, speak }: Props) {
   const [selected, setSelected] = useState<Selection | null>(null);
   const active = selected?.turn === turn ? selected : null;
   const ref = useRef<HTMLDivElement>(null);
@@ -35,9 +40,9 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass, speak }: Pr
   const t = uiStrings(lang, target);
 
   const words = turn.reply_words ?? [];
-  const translation = pick(turn, "reply", lang);
+  const translation = pick(turn, "reply", trLang);
   const src = useMemo(() => linkSegments(turn.reply, words.map((w) => w.word)), [turn.reply, words]);
-  const tr = useMemo(() => linkSegments(translation, words.map((w) => w[lang])), [translation, words, lang]);
+  const tr = useMemo(() => linkSegments(translation, words.map((w) => w[trLang])), [translation, words, trLang]);
 
   // Clear the highlight on a click elsewhere or on Escape.
   useEffect(() => {
@@ -94,7 +99,7 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass, speak }: Pr
     );
 
   const link = active ? words[active.link] : undefined;
-  const meaning = link ? cardTranslation(link, lang) : "";
+  const meaning = link ? cardTranslation(link, trLang) : "";
   const card = link ? findCard(cards, target, link.word) : undefined;
 
   return (
@@ -103,7 +108,7 @@ export function LinkedReply({ turn, lang, target, srcClass, trClass, speak }: Pr
         {render(src, true)}
       </div>
       {translation && (
-        <div className={trClass} lang={lang}>
+        <div className={trClass} lang={trLang}>
           {render(tr, false)}
         </div>
       )}

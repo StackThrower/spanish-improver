@@ -92,3 +92,49 @@ export const ChatRequestSchema = z.object({
 
 export type ChatRequest = z.infer<typeof ChatRequestSchema>;
 export type HistoryItem = ChatRequest["history"][number];
+
+/** One meaning unit of a sentence to translate; same shape as WordLink, described for this use. */
+const SentenceWordSchema = z.object({
+  word: z.string().describe("A word or short fixed expression copied exactly from source"),
+  en: z
+    .string()
+    .describe("The matching fragment copied exactly from en, or an empty string if it has no counterpart"),
+  uk: z
+    .string()
+    .describe("The matching fragment copied exactly from uk, or an empty string if it has no counterpart"),
+});
+
+/** One sentence of a text in the "translate" section, with its translations and word alignment. */
+export const SentenceSchema = z.object({
+  new_paragraph: z
+    .boolean()
+    .describe("True when the sentence starts a new paragraph or line of the text (always true for the first one)"),
+  source: z.string().describe("The sentence copied exactly from the text"),
+  en: z.string().describe("English translation of the sentence, or an empty string when the text is in English"),
+  uk: z.string().describe("Ukrainian translation of the sentence"),
+  words: z
+    .array(SentenceWordSchema)
+    .describe("Word-by-word alignment of source with en and uk, covering every word of source in order"),
+});
+
+/** What Claude returns for a text to translate; sentences are streamed to the browser as each one finishes. */
+export const TranslationSchema = z.object({
+  sentences: z.array(SentenceSchema),
+});
+
+export type Sentence = z.infer<typeof SentenceSchema>;
+export type Translation = z.infer<typeof TranslationSchema>;
+
+export const MAX_TRANSLATE_CHARS = 4000;
+
+/** Request body the browser sends to /api/translate. */
+export const TranslateRequestSchema = z.object({
+  language: z.enum(TARGET_LANGS).default("es"),
+  text: z.string().trim().min(1).max(MAX_TRANSLATE_CHARS),
+});
+
+/** One line of the newline-delimited JSON stream /api/translate answers with. */
+export type TranslateEvent =
+  | { type: "partial"; sentences: Sentence[] }
+  | { type: "done"; sentences: Sentence[] }
+  | { type: "error"; error: string; status: number };

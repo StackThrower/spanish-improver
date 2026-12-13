@@ -29,6 +29,7 @@ type Strings = {
   types: Record<MistakeType, string>;
   chatTab: string;
   cardsTab: string;
+  translateTab: string;
   addCard: string;
   inCards: string;
   removeCard: string;
@@ -113,6 +114,7 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
       types: TYPES.uk,
       chatTab: "Розмова",
       cardsTab: "Картки",
+      translateTab: "Переклад",
       addCard: "+ До карток",
       inCards: "✓ У картках",
       removeCard: "Прибрати з карток",
@@ -154,6 +156,7 @@ export function uiStrings(help: HelpLang, target: TargetLang): Strings {
     types: TYPES.en,
     chatTab: "Conversation",
     cardsTab: "Cards",
+    translateTab: "Translate",
     addCard: "+ Add to cards",
     inCards: "✓ In cards",
     removeCard: "Remove from cards",
@@ -170,7 +173,7 @@ export function cardStrings(help: HelpLang, target: TargetLang) {
   const L = LANGUAGES[target];
   if (help === "uk") {
     return {
-      empty: `Карток ${L.ukGen} ще немає. У розмові натисніть на будь-яке слово у відповіді вчительки й виберіть «+ До карток».`,
+      empty: `Карток ${L.ukGen} ще немає. У розмові чи в перекладі натисніть на будь-яке слово й виберіть «+ До карток».`,
       summary: (total: number, due: number) =>
         `${total} ${ukPlural(total, "картка", "картки", "карток")} · ${due} на повторення`,
       modeDue: "На повторення",
@@ -196,7 +199,7 @@ export function cardStrings(help: HelpLang, target: TargetLang) {
     };
   }
   return {
-    empty: `No ${L.english} cards yet. In the conversation, tap any word in the tutor's reply and choose “+ Add to cards”.`,
+    empty: `No ${L.english} cards yet. In a conversation or a translation, tap any word and choose “+ Add to cards”.`,
     summary: (total: number, due: number) => `${total} card${total === 1 ? "" : "s"} · ${due} to review`,
     modeDue: "To review",
     modeAll: "All",
@@ -218,6 +221,45 @@ export function cardStrings(help: HelpLang, target: TargetLang) {
     listen: "Listen",
     hint: "Tap the card to flip · Space flips · ← again · → I know it",
     box: (b: number) => `Level ${b}`,
+  };
+}
+
+/** Strings for the "translate" section. */
+export function translateStrings(help: HelpLang, target: TargetLang) {
+  const L = LANGUAGES[target];
+  if (help === "uk") {
+    return {
+      title: "Переклад публікацій",
+      subtitle: `Вставте текст ${L.ukIns} — допис, новину чи статтю. Під кожним реченням з’явиться переклад, а будь-яке слово можна натиснути й додати до карток.`,
+      placeholder: `Вставте сюди текст ${L.ukIns}…`,
+      translate: "Перекласти",
+      translating: "Перекладаю…",
+      stop: "Зупинити переклад",
+      clear: "Очистити",
+      listen: "Озвучити",
+      stopListening: "Зупинити",
+      listenSentence: "Прослухати речення",
+      showTranslation: "Показувати переклад",
+      count: (n: number, max: number) => `${n} / ${max}`,
+      tooLong: (max: number) => `Текст задовгий — не більше ${max} символів.`,
+      hint: "Ctrl+Enter — перекласти · натисніть на слово, щоб побачити переклад і додати його до карток",
+    };
+  }
+  return {
+    title: "Translate a post",
+    subtitle: `Paste a text in ${L.english}: a post, a news story or an article. A translation appears under every sentence, and you can tap any word to add it to your cards.`,
+    placeholder: `Paste a text in ${L.english} here…`,
+    translate: "Translate",
+    translating: "Translating…",
+    stop: "Stop translating",
+    clear: "Clear",
+    listen: "Read aloud",
+    stopListening: "Stop",
+    listenSentence: "Listen to this sentence",
+    showTranslation: "Show translation",
+    count: (n: number, max: number) => `${n} / ${max}`,
+    tooLong: (max: number) => `The text is too long: ${max} characters at most.`,
+    hint: "Ctrl+Enter to translate · tap a word to see its translation and add it to your cards",
   };
 }
 
