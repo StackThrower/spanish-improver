@@ -135,7 +135,7 @@ export const TranslationSchema = z.object({
 export type Sentence = z.infer<typeof SentenceSchema>;
 export type Translation = z.infer<typeof TranslationSchema>;
 
-export const MAX_TRANSLATE_CHARS = 4000;
+export const MAX_TRANSLATE_CHARS = 5000;
 
 /** Request body the browser sends to /api/translate. */
 export const TranslateRequestSchema = z.object({
